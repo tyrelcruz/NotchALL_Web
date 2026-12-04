@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O3ufMUT2T1TFFHIqtbrp45oKIRo73qIXR2QBocgz/Mo='; img-src 'self' file: https: data: blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'" />
+  <!-- three.js's glTF loader (bt3d.js, 3D models for the Bluetooth card) imports 'three' by name: point it at the copy
+       bt3d.js uses. Allowed by its hash in the policy above: change this line and the hash must change with it. -->
+  <script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.min.js" } }</script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="display.css" />
+  <link rel="stylesheet" href="clipboard.css" />
+  <link rel="stylesheet" href="stocks.css" />
+  <link rel="stylesheet" href="convert.css" />
+</head>
+<body>
+  <!-- Glass: bends the desktop still behind the notch (style.css #glassBg). Very low-frequency noise, smoothed:
+       one broad, still lens bend (no flowing); opening morphs it from strong to this (app.js › glassMorph). -->
+  <svg id="glassSvg" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="glassWarp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <!-- lens: #glassLens is a bend map of the open notch's shape (app.js › glassLensMap). Neutral in the middle, so the
+         desktop shows clear there; toward the sides and bottom it pulls the picture inward, like the rim of thick glass -->
+    <feImage id="glassLens" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="lens"/>
+    <feDisplacementMap id="glassWarpMap" in="SourceGraphic" in2="lens" scale="42" xChannelSelector="R" yChannelSelector="G"/>
+  </filter></svg>
+  <div id="notch" class="closed"><i id="notchGlow" aria-hidden="true"></i><!-- the notch pet (app.js › Notch pet): a panda hanging from the notch's bottom edge, crawling along it hand over hand --><div id="pet" aria-hidden="true" data-mood="idle" data-act="rest" data-pose="hang" data-face="l"><svg viewBox="0 0 32 36"><g class="hang"><path class="vine" d="M16 0V22.4"/><g class="fig"><g class="pb"><g class="zipbar"><rect x="4.4" y="-.4" width="23.2" height="2.4" rx="1.2"/><path d="M10.6-.4v2.4M21.4-.4v2.4"/></g><g class="arm l"><path d="M11.2 17.5L8.6 1.6"/></g><g class="arm r"><path d="M20.8 17.5L23.4 1.6"/></g><g class="bob"><g class="leg l"><ellipse cx="12.2" cy="31.4" rx="2.7" ry="3.3"/></g><g class="leg r"><ellipse cx="19.8" cy="31.4" rx="2.7" ry="3.3"/></g><ellipse class="body" cx="16" cy="24" rx="7.2" ry="7.6"/><path class="belly" d="M10.6 21.5q5.4 2.4 10.8 0"/><g class="head"><circle class="ear" cx="10.3" cy="6.3" r="2.8"/><circle class="ear" cx="21.7" cy="6.3" r="2.8"/><circle class="skull" cx="16" cy="12.2" r="7.5"/><path class="hood" d="M8.6 13.6A7.5 7.5 0 0 1 23.4 13.6"/><g class="face"><ellipse class="patch" cx="12.8" cy="12.5" rx="2.1" ry="2.9" transform="rotate(28 12.8 12.5)"/><ellipse class="patch" cx="19.2" cy="12.5" rx="2.1" ry="2.9" transform="rotate(-28 19.2 12.5)"/><g class="eyes"><circle class="eye" cx="13.1" cy="12.3" r="1"/><circle class="eye" cx="18.9" cy="12.3" r="1"/><g class="pupils"><circle cx="13.1" cy="12.3" r=".55"/><circle cx="18.9" cy="12.3" r=".55"/></g></g><path class="eyes-shut" d="M11.9 12.5q1.2.9 2.4 0M17.7 12.5q1.2.9 2.4 0"/><path class="eyes-happy" d="M11.9 12.9q1.2-1.4 2.4 0M17.7 12.9q1.2-1.4 2.4 0"/><circle class="cheek" cx="10.6" cy="15.4" r="1.2"/><circle class="cheek" cx="21.4" cy="15.4" r="1.2"/><ellipse class="nose" cx="16" cy="15.1" rx="1.25" ry=".85"/><path class="mouth" d="M14.8 16.5q1.2 1 2.4 0"/><ellipse class="mouth-o" cx="16" cy="17.1" rx=".95" ry="1.15"/><path class="brows" d="M10.9 9.2l2.9 1.3M21.1 9.2l-2.9 1.3"/><path class="frown" d="M14.8 17.3q1.2-1 2.4 0"/><path class="eyes-wince" d="M11.9 11.3l1.9 1.1-1.9 1.1M20.1 11.3l-1.9 1.1 1.9 1.1"/><g class="shades"><rect x="10.7" y="10.9" width="4.6" height="3" rx="1.3"/><rect x="16.7" y="10.9" width="4.6" height="3" rx="1.3"/><path class="bridge" d="M15.3 11.8h1.4M10.7 11.6l-1.4-.6M21.3 11.6l1.4-.6"/><path class="glint" d="M11.6 11.6l1.2 0M17.6 11.6l1.2 0"/></g></g></g><g class="scarf"><path d="M9.8 18.4Q16 21.4 22.2 18.4L22.4 20.4Q16 23.6 9.6 20.4Z"/><path d="M18.6 21l1.2 5.6 2.2-.4-.9-5.6z"/><path class="stripe" d="M10.6 19.6Q16 22.2 21.4 19.6"/></g><g class="snack"><path class="stalk" d="M15.8 16.2L24.6 25.4"/><path class="node" d="M19.2 18.9l1.3 1.3M22.1 22l1.3 1.3"/><ellipse class="leaf" cx="25.8" cy="25" rx="2.6" ry=".9" transform="rotate(-20 25.8 25)"/><ellipse class="leaf" cx="25" cy="27.2" rx="2.4" ry=".85" transform="rotate(35 25 27.2)"/><path class="armp" d="M20.8 17.6L20.6 21.4"/><ellipse class="paw" cx="20.6" cy="21.6" rx="1.9" ry="1.6"/><circle class="crumb" cx="16.6" cy="17.4" r=".45"/><circle class="crumb" cx="15.4" cy="17.6" r=".4"/></g><g class="reacharm"><path class="armp" d="M20.8 17.5L20.8 27"/><ellipse class="paw" cx="20.8" cy="27.6" rx="2.1" ry="1.8"/></g><g class="earpaw"><path class="armp" d="M20.8 17.6L22.6 9"/><ellipse class="paw" cx="22.4" cy="7.6" rx="2.2" ry="2"/></g><g class="salute"><path class="armp" d="M20.8 17.6L21.4 9.4"/><ellipse class="paw" cx="18.6" cy="7.9" rx="3" ry="1.05" transform="rotate(-10 18.6 7.9)"/></g><g class="shushpaw"><path class="armp" d="M20.8 17.6L17.6 17"/><ellipse class="paw" cx="16.3" cy="16.6" rx="1.8" ry="1.5"/></g><g class="rub"><path class="armp" d="M20.8 17.6L17.4 24"/><ellipse class="paw" cx="17" cy="24.4" rx="1.9" ry="1.6"/></g><g class="scratch"><path class="armp" d="M20.8 17.6L18.6 23.2"/><ellipse class="paw" cx="18.3" cy="23.6" rx="1.9" ry="1.6"/></g><path class="sweat" d="M24.6 7.2c.9 1.3 1.4 2.1 1.4 2.7a1.4 1.4 0 0 1-2.8 0c0-.6.5-1.4 1.4-2.7z"/></g></g></g></g><g class="ham"><g class="hamswing"><path class="rope" d="M-4 0L2.6 13.6M36 0L29.4 13.6"/><g class="sitter"><ellipse class="body" cx="16" cy="18" rx="6.6" ry="5.8"/><g class="shead"><circle class="ear" cx="10.9" cy="4.6" r="2.4"/><circle class="ear" cx="21.1" cy="4.6" r="2.4"/><circle class="skull" cx="16" cy="9.8" r="6.6"/><g class="face"><ellipse class="patch" cx="13.2" cy="10.1" rx="1.9" ry="2.5" transform="rotate(28 13.2 10.1)"/><ellipse class="patch" cx="18.8" cy="10.1" rx="1.9" ry="2.5" transform="rotate(-28 18.8 10.1)"/><g class="eyes"><circle class="eye" cx="13.4" cy="9.9" r=".9"/><circle class="eye" cx="18.6" cy="9.9" r=".9"/><g class="pupils"><circle cx="13.4" cy="9.9" r=".5"/><circle cx="18.6" cy="9.9" r=".5"/></g></g><path class="eyes-shut" d="M12.3 10.1q1.1.8 2.2 0M17.5 10.1q1.1.8 2.2 0"/><path class="eyes-happy" d="M12.3 10.5q1.1-1.3 2.2 0M17.5 10.5q1.1-1.3 2.2 0"/><circle class="cheek" cx="11" cy="12.7" r="1.1"/><circle class="cheek" cx="21" cy="12.7" r="1.1"/><ellipse class="nose" cx="16" cy="12.5" rx="1.1" ry=".75"/><path class="mouth" d="M15 13.7q1 .9 2 0"/><ellipse class="mouth-o" cx="16" cy="14.2" rx=".85" ry="1"/><g class="shades"><rect x="11" y="8.6" width="4.3" height="2.8" rx="1.2"/><rect x="16.7" y="8.6" width="4.3" height="2.8" rx="1.2"/><path class="bridge" d="M15.3 9.4h1.4M11 9.2l-1.3-.5M21 9.2l1.3-.5"/><path class="glint" d="M11.8 9.3l1.1 0M17.5 9.3l1.1 0"/></g></g></g><g class="peekpaws"><ellipse class="paw" cx="13.2" cy="10.2" rx="2.4" ry="2.1"/><ellipse class="paw" cx="18.8" cy="10.2" rx="2.4" ry="2.1"/></g><g class="snack"><path class="stalk" d="M16.2 13.6L25 21.4"/><path class="node" d="M19.4 16.2l1.2 1.2M22.3 18.8l1.2 1.2"/><ellipse class="leaf" cx="26.2" cy="21.2" rx="2.5" ry=".85" transform="rotate(-18 26.2 21.2)"/><ellipse class="leaf" cx="25.4" cy="23.2" rx="2.3" ry=".8" transform="rotate(38 25.4 23.2)"/><ellipse class="paw" cx="20.4" cy="17.6" rx="1.8" ry="1.5"/><circle class="crumb" cx="16.6" cy="15" r=".45"/><circle class="crumb" cx="15.5" cy="15.2" r=".4"/></g></g><g class="hamrub"><ellipse class="paw" cx="14" cy="17.4" rx="1.9" ry="1.6"/><ellipse class="paw" cx="18.4" cy="17.6" rx="1.9" ry="1.6"/></g><path class="cloth" d="M2.6 13.6Q16 31 29.4 13.6Q16 22.5 2.6 13.6z"/><path class="cloth-line" d="M5.5 17.4Q16 25.6 26.5 17.4"/><ellipse class="paw rest" cx="9.6" cy="17.8" rx="1.8" ry="1.5"/><ellipse class="paw rest r" cx="22.4" cy="17.8" rx="1.8" ry="1.5"/><ellipse class="foot-d" cx="11.2" cy="22.6" rx="2" ry="2.4"/><ellipse class="foot-d" cx="20.8" cy="22.6" rx="2" ry="2.4"/></g></g><g class="crawl"><g class="cswing"><g class="cb"><g class="cl ff"><path d="M14 7.6L12.6 1.4"/><ellipse class="paw" cx="12.5" cy="1.4" rx="1.8" ry="1.2"/></g><g class="cl hf"><path d="M23.4 7.6L24.8 1.4"/><ellipse class="paw" cx="24.9" cy="1.4" rx="1.8" ry="1.2"/></g><ellipse class="body" cx="18.5" cy="9.8" rx="8.6" ry="5.4"/><circle class="tail" cx="27.2" cy="11.6" r="1.5"/><g class="cl fn"><path d="M11.8 9.6L9.2 1.4"/><ellipse class="paw" cx="9.1" cy="1.4" rx="1.9" ry="1.3"/></g><g class="cl hn"><path d="M24.6 9.9L27.4 1.4"/><ellipse class="paw" cx="27.5" cy="1.4" rx="1.9" ry="1.3"/></g><g class="chead"><circle class="ear" cx="2.6" cy="7.4" r="2.3"/><circle class="ear" cx="11.4" cy="7.4" r="2.3"/><circle class="skull" cx="7" cy="12" r="6.2"/><g class="face"><ellipse class="patch" cx="4.6" cy="12.2" rx="1.75" ry="2.4" transform="rotate(28 4.6 12.2)"/><ellipse class="patch" cx="9.4" cy="12.2" rx="1.75" ry="2.4" transform="rotate(-28 9.4 12.2)"/><g class="eyes"><circle class="eye" cx="4.8" cy="12" r=".85"/><circle class="eye" cx="9.2" cy="12" r=".85"/><g class="pupils"><circle cx="4.8" cy="12" r=".47"/><circle cx="9.2" cy="12" r=".47"/></g></g><path class="eyes-shut" d="M3.8 12.2q1 .8 2 0M8.2 12.2q1 .8 2 0"/><path class="eyes-happy" d="M3.8 12.6q1-1.2 2 0M8.2 12.6q1-1.2 2 0"/><circle class="cheek" cx="3.2" cy="14.7" r="1"/><circle class="cheek" cx="10.8" cy="14.7" r="1"/><ellipse class="nose" cx="7" cy="14.5" rx="1.05" ry=".72"/><path class="mouth" d="M6 15.7q1 .85 2 0"/><ellipse class="mouth-o" cx="7" cy="16.2" rx=".8" ry=".95"/><g class="shades"><rect x="2.8" y="10.8" width="3.9" height="2.5" rx="1.1"/><rect x="7.3" y="10.8" width="3.9" height="2.5" rx="1.1"/><path class="bridge" d="M6.7 11.5h.6"/></g></g></g></g></g></g></svg><i class="z">z</i><i class="z">z</i><i class="note">♪</i><i class="say"></i><i class="food"></i><i class="drop d1"></i><i class="drop d2"></i><i class="drop d3"></i><span class="sign"></span></div><div id="tip" hidden role="status"><i>💡</i><span></span></div><span id="quietMoon" title="Quiet mode is on" aria-label="Quiet mode is on"><svg viewBox="0 0 16 16"><path d="M13 9.6A5.5 5.5 0 0 1 6.4 3 5.5 5.5 0 1 0 13 9.6z"/></svg></span><span id="micOff" title="Microphone muted (⌃⌥M)" aria-label="Microphone muted"><svg viewBox="0 0 16 16"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2.5"/><path class="slash" d="M2.5 2.5l11 11"/></svg></span><svg class="ear l" viewBox="0 0 10 10" aria-hidden="true"><path class="f" d="M0 0C5.5 0 10 4.5 10 10H11V-1H0Z"/><path class="e" d="M0 0C5.5 0 10 4.5 10 10"/></svg><svg class="ear r" viewBox="0 0 10 10" aria-hidden="true"><path class="f" d="M0 0C5.5 0 10 4.5 10 10H11V-1H0Z"/><path class="e" d="M0 0C5.5 0 10 4.5 10 10"/></svg><span id="barClock" hidden aria-hidden="true"></span><div id="clip"><div id="glassBg" aria-hidden="true"></div>
+    <!-- Collapsed: mini art left, visualizer right (like the Dynamic Island) -->
+    <div id="mini">
+      <span id="miniHud"></span><span id="miniHudDev" role="button" title="Sound output"></span><img id="miniArt" alt="" /><span id="miniAgent" class="claude-mark">✳</span><span id="miniRec"><i></i></span><svg id="miniDl" viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="dlGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ac4ff"/><stop offset="1" stop-color="#0a6cff"/></linearGradient><linearGradient id="dlGradDone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf09a"/><stop offset="1" stop-color="#28c050"/></linearGradient></defs><circle class="rip" cx="10" cy="10" r="8.25"/><circle class="trk" cx="10" cy="10" r="8.25"/><circle class="bar" cx="10" cy="10" r="8.25" pathLength="100"/><path class="arw" d="M10 6v7M7 10.2l3 3 3-3"/><path class="chk" d="M6.3 10.3l2.5 2.5 5-5.2" pathLength="1"/></svg><svg id="miniCal" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="11.5" rx="2.5"/><path d="M1.75 6.5h12.5M5 1.25v3M11 1.25v3"/></svg><span id="miniMtg"></span><span id="miniAgA"><span class="claude-mark">✳</span><b></b></span><span id="miniBt"><canvas id="miniBtCanvas" aria-hidden="true"></canvas><img id="miniBtImg" alt="" /><i></i><b></b></span><span id="miniOcr"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5V3.5A1.5 1.5 0 0 1 3.5 2H5M11 2h1.5A1.5 1.5 0 0 1 14 3.5V5M14 11v1.5a1.5 1.5 0 0 1-1.5 1.5H11M5 14H3.5A1.5 1.5 0 0 1 2 12.5V11M5 6h6M5 8h6M5 10h3.5"/></svg><b></b></span><span id="miniColor"><i></i><b></b></span><span id="miniLive"><i class="lv-ic"></i><b></b></span><span id="miniRcv"><img id="miniRcvImg" alt="" /><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/><path d="M7 12.5h2"/></svg><b></b></span><span id="miniDp"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1.5"/><path d="M5.5 14h5M8 11v3"/></svg><b></b></span><span id="miniChg"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M7 1L1.5 9h4l-1 6L10.5 7h-4z"/></svg>Charging</span><span id="miniDc"><img id="miniDcLogo" alt="" /><img id="miniDcIcon" alt="" /><span id="miniCallBadge"></span><svg class="cam" viewBox="0 0 16 12" aria-hidden="true"><rect x="0.75" y="1.75" width="10" height="8.5" rx="2"/><path d="M11.5 5l3.5-2.2v6.4L11.5 7z"/></svg></span><span id="miniDcL"></span><span id="miniAct"><span class="ic"></span><b></b></span><span id="miniSong"><img alt="" /><b></b></span>
+      <div class="spacer"></div>
+      <span id="miniActT"><i></i><b></b></span><span id="miniSongT"></span><span id="miniRecT"></span><span id="miniDlT"></span><span id="miniMtgT"></span><span id="miniOcrT"><i class="spin"></i><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg><svg class="bad" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><b></b></span><span id="miniColorT"><b></b></span><span id="miniLiveT"><i class="lv-dot"></i><i class="lv-ring"></i><b></b></span><span id="miniDpT"></span><span id="miniRcvT"></span><span id="miniChgT"><b id="miniChgPct"></b><svg id="miniBatt" viewBox="0 0 26 13" aria-hidden="true"><rect class="shell" x="0.75" y="0.75" width="21.5" height="11.5" rx="3.2"/><rect class="lvl" x="2.5" y="2.5" width="18" height="8" rx="1.8"/><path class="cap" d="M24 4.5v4"/></svg></span><span id="miniBtT"></span><span id="miniAgAT"></span><span id="miniTtl"></span><span id="miniHudBar"><i></i></span><b id="miniHudPct" aria-hidden="true"></b><div id="viz"><i></i><i></i><i></i><i></i></div><span id="miniDcClock"></span><span id="miniDcT" role="button"><svg class="dcmic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2.5"/><path class="slash" d="M2.5 2.5l11 11"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><rect x="0.75" y="1.75" width="10" height="8.5" rx="2"/><path d="M11.5 5l3.5-2.2v6.4L11.5 7z"/></svg><b>Call</b></span><span id="miniPriv" title=""><i class="cam"></i><i class="mic"></i></span>
+    </div>
+
+    <!-- Activity heads-up (app.js › Activity center): drops down below the camera, so nothing hides behind it -->
+    <div id="actCard" aria-live="polite"><span class="ic"></span><div class="tx"><b></b><span></span></div><div class="acts"></div></div>
+    <!-- Bluetooth device connected: drops down for a moment with a spinning 3D model and its battery (bt3d.js) -->
+    <div id="btCard" aria-live="polite"><div id="btcStage"><canvas id="btcCanvas" aria-hidden="true"></canvas><div id="btcSymWrap"><img id="btcSym" alt="" /><i class="shine"></i></div><div id="btcReal"><img class="case" alt="" /><img class="pod l" alt="" /><img class="pod r" alt="" /><img class="single" alt="" /><i class="shine"></i></div></div><div id="btcInfo"><b id="btcName"></b>
+      <span id="btcSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>Connected</span><div id="btcGauges"></div></div></div>
+
+    <!-- Expanded -->
+    <!-- Undo for a removal (app.js › offerUndo): bottom of the open notch, 6 s -->
+    <div id="undoToast" hidden role="status"><span></span><button type="button">Undo</button></div>
+    <div id="panel">
+      <div id="topline">
+        <span id="tabTitle">Now Playing</span><!-- 2+ players (Spotify and a YouTube tab…): pick which one the player shows and controls (app.js › Player switcher); left wing, the right one is full --><span id="npSrc" role="radiogroup" aria-label="Player"></span><span id="hudOpen"><span class="ic"></span><span class="bar"><i></i></span><b></b><button type="button" class="dev" title="Sound output" hidden></button></span>
+        <div class="spacer"></div>
+        <!-- Now Playing only: what the right side shows (same as Settings › General › Right side of Now Playing) -->
+        <span id="homeSwitch" role="radiogroup" aria-label="Right side of Now Playing"><button data-side="calendar" role="radio" title="Calendar"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></button><button data-side="notes" role="radio" title="Notes"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></button><button data-side="camera" role="radio" title="Camera"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button></span>
+        <span id="battery"></span>
+      </div>
+
+      <section id="tab-home" class="tab on">
+        <div id="player">
+          <img id="art" alt="" />
+          <!-- hover on the cover: which app plays it; a click opens it (app.js › Source hint) -->
+          <span id="artHint" aria-hidden="true"><img alt="" /></span>
+          <div id="meta">
+            <div id="title">Nothing playing</div>
+            <div id="artist"></div>
+            <div id="progress"><span id="cur">0:00</span><div id="bar"><div id="fill"></div></div><span id="dur">0:00</span></div>
+            <!-- the player's own volume (Spotify, Music): swaps in for the progress row (app.js › Player volume) -->
+            <div id="volRow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg><input id="volRange" type="range" min="0" max="100" step="1" aria-label="Player volume" /><span id="volPct"></span></div>
+            <div id="controls">
+              <button data-cmd="previous" title="Previous"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.6" height="14" rx="1"/><path d="M20 5.6v12.8a1 1 0 0 1-1.5.86L8.4 12.86a1 1 0 0 1 0-1.72L18.5 4.74A1 1 0 0 1 20 5.6z"/></svg></button>
+              <button data-cmd="playpause" id="pp" title="Play/Pause"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.9v14.2a1 1 0 0 0 1.53.85l11.2-7.1a1 1 0 0 0 0-1.7L8.53 4.05A1 1 0 0 0 7 4.9z"/></svg></button>
+              <button data-cmd="next" title="Next"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><rect x="17.4" y="5" width="2.6" height="14" rx="1"/><path d="M4 5.6v12.8a1 1 0 0 0 1.5.86l10.1-6.4a1 1 0 0 0 0-1.72L5.5 4.74A1 1 0 0 0 4 5.6z"/></svg></button><button id="lyrBtn" title="Lyrics"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 11h11M4 16h7"/><circle cx="18" cy="17" r="2.2"/><path d="M20.2 17V6.5l-2.4.8"/></svg></button><button id="volBtn" title="Volume" hidden><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button><button id="upnBtn" title="Up Next" hidden><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M15 14.5v5l4-2.5z" fill="currentColor"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <!-- lyrics of the playing song (app.js › Lyrics): takes the calendar's place while the lyrics button is on -->
+        <div id="lyrics" aria-live="off"><div id="lyrLines"></div><div id="lyrMsg"></div></div>
+        <!-- Up Next (app.js › Up Next; Apple Music only): the rest of the playlist, takes the calendar's place like the lyrics -->
+        <div id="upnext"><div id="upnHead"><b>Up Next</b><span id="upnFrom"></span></div><div id="upnList"></div><div id="upnMsg"></div></div>
+        <div id="calendar">
+          <!-- Apple Calendar widget style: red weekday, big date, month + time beside it, the week underneath -->
+          <div id="calHead">
+            <div id="calDay"><span id="calDow"></span><b id="calNum"></b></div>
+            <div id="calSide"><span id="month"></span><span id="clock"></span></div>
+          </div>
+          <div id="week"></div>
+          <button id="calConnect" hidden title="NotchAll asks macOS for Calendar access, then shows your next meeting here">Show meetings</button>
+          <div id="mtg" hidden>
+            <div id="mtgTitle"></div>
+            <div id="mtgWhen"></div>
+            <div id="mtgAsk">Record this meeting?</div>
+            <div id="mtgBtns">
+              <button id="mtgJoin" title="Open the meeting link">Join</button>
+              <button id="mtgRec" title="Record and transcribe in Notes"><i></i>Record</button>
+              <button id="mtgNo" title="Don't ask for this meeting">Not now</button>
+            </div>
+          </div>
+        </div>
+        <!-- camera mirror (Right side of Now Playing: Camera): runs only while the notch is open on Now Playing -->
+        <div id="camView"><video id="camVideo" autoplay muted playsinline></video><div id="camMsg"><span></span><button id="camFix" hidden>Open Camera settings</button></div></div>
+        <!-- quick notes (Settings › General › Right side of Now Playing: Notes): Apple Notes on macOS, Markdown files elsewhere -->
+        <div id="qnotes">
+          <div id="qnHead">
+            <span id="qnLabel">Notes</span><span id="qnMsg" role="status"></span>
+            <button id="qnNew" title="New note"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="qnFull" title="Bigger: notes list + editor"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+            <button id="qnOpen" title="Open Notes"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+          </div>
+          <div id="qnBody">
+            <div id="qnSide"><input id="qnSearch" placeholder="Search notes" aria-label="Search notes" spellcheck="false" /><ul id="qnList"></ul></div>
+            <div id="qnEditor">
+              <div id="qnEdBar">
+                <span id="qnEdState"></span>
+                <button id="qnDel" title="Delete note (click twice)"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+                <button id="qnEdOpen" title="Open this note in Notes">Open in Notes</button>
+              </div>
+              <div id="qnRO" hidden></div>
+              <textarea id="qnText" placeholder="Start typing. The first line is the title." spellcheck="true" aria-label="Note"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-agents" class="tab">
+        <div id="agHead"><span class="claude-mark">✳</span><b>Claude</b><button id="agAcct" hidden><i></i><span>All</span><em>⇄</em></button><i id="agDot"></i><span id="agTask"></span><span id="agAge" hidden></span><button id="agCompact" title="Run /compact on this session">Compact</button><button id="agFocus" title="Focus: hide commands, show only the response">◧</button><button id="agExpand" title="Expand">⤢</button></div>
+        <div id="agBody">
+          <!-- left: the conversation (Claude's response + your reply) -->
+          <div id="agSide">
+            <div id="agAsk" hidden>
+              <div id="agAskTitle"></div>
+              <code id="agAskDetail"></code>
+              <div id="agAskBtns"></div>
+            </div>
+            <div id="agBubble"></div>
+            <div id="agNote"></div>
+            <form id="agReply" autocomplete="off">
+              <input id="agInput" placeholder="Reply…" spellcheck="false" />
+              <button type="submit" id="agSend" title="Send">↑</button>
+            </form>
+          </div>
+          <!-- right: what Claude is doing (plan limits, actions, session stats) -->
+          <div id="agMain">
+            <div id="agLimits" hidden>
+              <div class="lim" id="lim5"><label>5h</label><div class="bar"><i></i></div><b>–</b><span class="rs"></span></div>
+              <div class="lim" id="lim7"><label>7d</label><div class="bar"><i></i></div><b>–</b><span class="rs"></span></div>
+              <!-- All accounts: one row per account (renderer/acct-limits.js); click a row to view only that account -->
+              <div id="limAccts" hidden></div>
+              <div id="agLimHint" hidden></div>
+            </div>
+            <div id="agCap">Actions</div>
+            <ul id="agSteps"></ul>
+            <div id="agEmpty">No active Claude Code sessions</div>
+            <div id="agStats">
+              <div class="st wide"><label>Context</label><b id="stCtx">–</b><div class="meter"><i id="stCtxBar"></i></div></div>
+              <div class="st"><label>Cache</label><b id="stHit">–</b></div>
+              <div class="st"><label>TTL</label><b id="stTtl">–</b></div>
+              <div class="st"><label>Cost</label><b id="stCost">–</b></div>
+              <div class="st"><label>Read</label><b id="stRead">–</b></div>
+              <div class="st"><label>Out</label><b id="stOut">–</b></div>
+            </div>
+          </div>
+        </div>
+        <div id="agFoot"><div id="agSessions"></div><div id="agToday"></div></div>
+      </section>
+
+      <section id="tab-downloads" class="tab">
+        <div id="dlList"></div>
+        <div id="dlBar"><span id="dlSum"></span><button id="dlFolder" title="Open your Downloads folder">Downloads folder</button></div>
+      </section>
+
+      <section id="tab-shelf" class="tab empty">
+        <div id="shelfPane">
+        <div id="items" tabindex="-1"></div>
+        <div id="shelfBar">
+          <span id="shelfInfo"></span>
+          <span id="shelfHint">Drag out to use · Pin to keep · Right-click for options</span>
+          <button class="shelfPaste" title="Put the copied text, image or files on the Shelf (Ctrl+V)">Paste</button>
+          <button class="ocrClip" title="Read the text in the image on your clipboard and copy it">Text from copied image</button><button class="grabText" title="Drag over any part of the screen to copy its text, then Translate or Explain it (⌃⌥T from any app)">Grab text</button>
+          <button class="colorPick" title="Pick a colour anywhere on screen and copy its HEX (⌃⌥C from any app)">Pick color</button><span class="colorDots"></span>
+          <button id="shelfClear" title="Remove everything from the Shelf">Clear</button>
+        </div>
+        <div id="drop">
+          <svg class="dz-ico" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M3 14v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
+          <b class="dz-t1">Drop files here</b><b class="dz-drag">Drop to add to the Shelf</b>
+          <span class="dz-t2">Keep files handy in the notch, then drag them out anywhere · or paste an image (Ctrl+V)</span><span id="dzProx" hidden></span>
+          <span class="dz-btns"><button class="shelfPaste" title="Put the copied text, image or files on the Shelf (Ctrl+V)">Paste</button><button class="ocrClip" title="Read the text in the image on your clipboard and copy it">Text from copied image</button><button class="grabText" title="Drag over any part of the screen to copy its text, then Translate or Explain it (⌃⌥T from any app)">Grab text</button><button class="colorPick" title="Pick a colour anywhere on screen and copy its HEX (⌃⌥C from any app)">Pick color</button><span class="colorDots"></span></span>
+        </div>
+        </div>
+        <!-- right: the Clipboard, everything you copied (renderer/clipboard.js, src/clipboard.js); click one to copy it again -->
+        <div id="clipPane" class="empty">
+          <div class="cp-head"><b>Clipboard</b><span id="clipCount"></span><button id="clipClear" title="Clear the history (pinned items stay)">Clear</button></div>
+          <div id="clipList"></div>
+          <div class="cp-empty"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg><span id="clipEmptyText">Everything you copy shows up here</span></div>
+        </div>
+      </section>
+      <section id="tab-prompter" class="tab" data-state="idle">
+        <div id="prHead">
+          <!-- what the prompter shows: your script, live interview answers, or a practice interview (Claude) -->
+          <div id="prKindPick">
+            <button id="prKindBtn" title="Prompter mode"><span id="prKindName">Script</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div id="prKindMenu" class="pr-menu" hidden>
+              <button data-kind="script"><span class="t">Script</span><span class="s">Read your own text</span></button>
+              <button data-kind="interview"><span class="t">Interview</span><span class="s">Answers to the call, live</span></button>
+              <button data-kind="practice"><span class="t">Practice</span><span class="s">Mock interview with Claude</span></button>
+            </div>
+          </div>
+          <div id="prPick">
+            <button id="prScriptBtn" title="Choose a script"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span id="prScriptName"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div id="prMenu" hidden></div>
+          </div>
+          <button id="prEditBtn" class="pr-ic" title="Edit script"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          <button id="cvProfileBtn" class="pr-ic" title="Your profile: résumé, job description, notes"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+          <span id="cvProfileName"></span>
+          <div class="spacer"></div>
+          <!-- your Claude seat's usage windows (from Claude Code) + this session's tokens -->
+          <div id="cvUsage" hidden><i><b></b></i><span id="cvUsageTxt"></span></div>
+          <!-- Script mode: your Claude plan usage right now (same figures as the Agents tab), so you can keep an eye on it while presenting -->
+          <div id="prUsage" hidden><i><b></b></i><span id="prUsageTxt"></span></div>
+          <div id="prMode" class="seg">
+            <button data-mode="scroll" title="Scroll at a steady speed"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Scroll</button>
+            <button data-mode="voice" title="Scroll only while you're speaking"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg>Voice</button>
+          </div>
+          <button id="prLock" class="pr-ic" title="Keep the notch open"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle-on" d="M8 11V7a4 4 0 0 1 8 0v4"/><path class="shackle-off" d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
+        </div>
+        <div id="prStage">
+          <div id="prView"><div id="prText"></div></div>
+          <i id="prBand"></i><i id="prMarker"></i>
+          <div id="prVoice"><span class="bars"><i></i><i></i><i></i></span><span id="prVoiceTxt">Speak to scroll</span></div>
+          <div id="prIdle">
+            <button id="prIdlePlay" title="Start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7 8 5-8 5z"/></svg></button>
+            <b id="prIdleT1">Press Start and read along</b>
+            <span id="prIdleT2">A 3-second countdown gives you time to get ready.</span>
+          </div>
+          <div id="prCount"><span></span></div>
+          <form id="prEditor" autocomplete="off" hidden>
+            <input id="prTitle" placeholder="Script title" spellcheck="false" />
+            <textarea id="prBody" placeholder="Write or paste your script…&#10;&#10;Blank lines start a new paragraph. [Stage directions] in brackets are shown dimmed."></textarea>
+            <div id="prEdBar"><span id="prWords"></span><span class="spacer"></span><button type="button" id="prDelete">Delete</button><button type="submit" id="prDone">Done</button></div>
+          </form>
+          <div id="prProg"><i id="prProgBar"></i></div>
+        </div>
+        <!-- coach: Interview / Practice -->
+        <div id="cvStage">
+          <div id="cvHeard"></div>
+          <div id="cvView"><div id="cvText"></div></div>
+          <div id="cvIdle">
+            <button id="cvIdleStart" title="Start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7 8 5-8 5z"/></svg></button>
+            <b id="cvIdleT1"></b>
+            <span id="cvIdleT2"></span>
+          </div>
+          <form id="cvProfile" autocomplete="off">
+            <input id="cvRole" placeholder="Role and company, e.g. Senior Frontend Engineer at Northwind" spellcheck="false" />
+            <div class="cv-cols">
+              <textarea id="cvJd" placeholder="Paste the job description…"></textarea>
+              <textarea id="cvAbout" placeholder="About you: highlights, stories and numbers you want to mention…"></textarea>
+            </div>
+            <div id="cvProfBar"><button type="button" id="cvAddFile">+ Résumé / files</button><div id="cvFiles"></div><span class="spacer"></span><button type="button" id="cvPreview" title="See exactly what Claude gets from your profile">Preview</button><label id="cvFastLbl" title="Uses Claude Haiku 5.5 instead of Opus 5.5: answers finish about twice as fast, a little less polished"><input type="checkbox" id="cvFast" /> Faster answers</label><button type="submit" id="cvProfDone">Done</button></div>
+          </form>
+        </div>
+        <div id="cvCtl">
+          <button id="cvStart" title="Start / stop"><svg class="i-play" width="11" height="11" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></svg><svg class="i-stop" width="10" height="10" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg><span id="cvStartTxt">Start</span></button>
+          <span id="cvStatus"><i></i><span id="cvStatusTxt"></span></span>
+          <div class="spacer"></div>
+          <button id="cvNow" class="cv-btn"></button>
+          <button id="cvPrev" class="pr-ic" title="Previous answer (←, or ⌃⌥← from any app)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="cvNext" class="pr-ic" title="Next / newer answer (→, or ⌃⌥→ from any app)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button id="cvExpand" class="pr-ic" title="Show more of the answer (E)"><svg class="i-more" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="i-less" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
+          <div class="pill" title="Text size"><button id="cvSmaller">−</button><span><small>AA</small></span><button id="cvBigger">+</button></div>
+        </div>
+        <div id="prCtl">
+          <button id="prRewind" class="pr-ic" title="Back to the start (R)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+          <button id="prStart" title="Start / pause (Space)"><svg class="i-play" width="11" height="11" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z" fill="currentColor"/></svg><svg class="i-pause" width="11" height="11" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.5" fill="currentColor"/><rect x="14" y="3" width="5" height="18" rx="1.5" fill="currentColor"/></svg><span id="prStartTxt">Start</span></button>
+          <span id="prNote"></span>
+          <div class="spacer"></div>
+          <div class="pill" title="Speed (− / +)"><button id="prSlower">−</button><span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><b id="prSpeed">1.0×</b></span><button id="prFaster">+</button></div>
+          <div class="pill" title="Text size"><button id="prSmaller">−</button><span><small>AA</small><b id="prSize">2/3</b></span><button id="prBigger">+</button></div>
+        </div>
+      </section>
+      <section id="tab-notes" class="tab">
+        <div id="ntHead">
+          <button id="ntRec" title="Start recording"><i class="dot"></i><span id="ntRecTxt">Record</span></button>
+          <div id="ntSrc" class="seg" title="What to record">
+            <button data-src="mic" title="Only your microphone">Mic</button>
+            <button data-src="call" title="Your mic plus the call audio (Zoom, Meet, Teams…), even with headphones">Mic + call</button>
+          </div>
+          <button id="ntPause" class="pr-ic" title="Pause"><svg class="i-pause" width="12" height="12" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg><svg class="i-play" width="12" height="12" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
+          <span id="ntTimer">0:00</span>
+          <span id="ntMeters"><span class="m" data-src="mic" title="Microphone"><i></i></span><span class="m" data-src="call" title="Call audio"><i></i></span></span>
+          <div class="spacer"></div>
+          <span id="ntStatus"></span>
+        </div>
+        <div id="ntBody">
+          <div id="ntList"></div>
+          <div id="ntView">
+            <div id="ntTop">
+              <input id="ntTitle" spellcheck="false" title="Rename: the audio and transcript files are renamed too" />
+              <button id="ntRedo" class="pr-ic" title="Transcribe again with Whisper"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h7M4 17h6"/><path d="M20 13a5 5 0 1 1-1.5-3.6L20 11"/><path d="M20 7v4h-4"/></svg></button>
+              <button id="ntCopy" class="pr-ic" title="Copy transcript"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              <button id="ntReveal" class="pr-ic" title="Show audio + transcript in Finder"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+              <button id="ntDelete" class="pr-ic" title="Delete recording"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+            </div>
+            <!-- where it's saved (click: Show in Finder), or what's being done to it (saving / Whisper %) -->
+            <button id="ntFile" title="Show in Finder"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="ntFileTx"></span><i id="ntFileBar"></i></button>
+            <div id="ntText"></div>
+            <div id="ntEmpty">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>
+              <b>Record a meeting</b>
+              <span>The transcript appears as people talk. When you stop, the audio and transcript are saved in Documents › NotchAll Recordings, named after the recording (rename it here any time). Everything stays on this Mac.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="tab-system" class="tab">
+        <div id="stRow1">
+        <div class="st-card" id="stCpu"><div class="st-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>CPU</div><b class="st-v">–</b><span class="st-sub"></span><svg class="st-spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg></div>
+        <div class="st-card" id="stMem"><div class="st-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 17v3M10 17v3M14 17v3M18 17v3M6 11h.01M10 11h.01M14 11h.01M18 11h.01"/></svg>Memory</div><b class="st-v">–</b><span class="st-sub"></span><svg class="st-spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg></div>
+        <div class="st-card" id="stNet"><div class="st-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>Network</div><b class="st-v">–</b><span class="st-sub"></span><svg class="st-spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg></div>
+        <div class="st-card" id="stTemp"><div class="st-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>Temperature</div><b class="st-v">–</b><span class="st-sub"></span><svg class="st-spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg></div>
+        </div>
+        <div id="stRow2">
+          <div class="st-card" id="stFan">
+            <div class="st-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-3-2.5-3-7 0-9 2 2 1.5 5.5 0 9zM12 12c2.5-3 7-3 9 0-2 2-5.5 1.5-9 0zM12 12c3 2.5 3 7 0 9-2-2-1.5-5.5 0-9zM12 12c-2.5 3-7 3-9 0 2-2 5.5-1.5 9 0z"/></svg>Fan<b id="fanRpm">–</b><span id="fanMode"></span></div>
+            <div id="fanCtl">
+              <div class="seg" id="fanSeg"><button data-m="auto" class="on">Auto</button><button data-m="manual">Custom</button><button data-m="max">Max</button></div>
+              <input id="fanSlider" type="range" min="0" max="100" step="50" hidden />
+              <button id="fanInstall" hidden>Allow fan control…</button>
+              <span id="fanNote"></span>
+            </div>
+          </div>
+          <div class="st-card" id="stTop">
+            <div class="st-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Using the most CPU</div>
+            <ul id="topList"></ul>
+          </div>
+        </div>
+        <!-- click a tile → the full stats for it + the processes using the most of it (quit them from here) -->
+        <div id="stDetail" hidden>
+          <div class="sd-head">
+            <button id="sdBack" title="Back to all stats"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <span id="sdIcon"></span><span id="sdTitle"></span><b id="sdVal">–</b><span id="sdSub"></span>
+          </div>
+          <div class="sd-body">
+            <div class="sd-left">
+              <svg class="sd-chart" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
+              <div id="sdBars"></div>
+              <dl id="sdStats"></dl>
+            </div>
+            <div class="sd-right">
+              <div class="sd-ph"><span id="sdProcTitle">Processes</span><span id="sdProcCount"></span></div>
+              <ul id="sdProcs"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- Activity: everything NotchAll noticed (src/activity.js), newest first, with today's recap and each event's actions -->
+      <section id="tab-activity" class="tab">
+        <div id="acLive"></div><!-- live activities: orders, rides, routes, parcels (main.js › live, src/live.js) -->
+        <div id="acHead"><div id="acRecap"></div><button id="acClear" title="Clear the list">Clear</button></div>
+        <ul id="acList"></ul>
+        <div id="acEmpty">Nothing yet. Servers going down, finished downloads, meetings, Claude Code, low battery, screenshots and Wi-Fi drops show up here.</div>
+      </section>
+      <!-- Stocks: watchlist, market indices and crash awareness (renderer/stocks.js, src/stocks.js). A sudden drop, a big
+           day drop or a broad selloff → heads-up on the closed notch + notification + red count on the tab -->
+      <section id="tab-stocks" class="tab">
+        <div id="skMain">
+          <div id="skHead">
+            <span id="skMarket"><i></i><span></span></span>
+            <span id="skSummary"></span>
+            <button id="skRefresh" title="Refresh now"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+            <button id="skAdd" title="Add a stock, ETF, index or crypto"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+          <form id="skForm" hidden autocomplete="off">
+            <div class="sk-row">
+              <input id="skInput" placeholder="Company or symbol: Apple, TSLA, BTC-USD, PSEI.PS" spellcheck="false" maxlength="40" aria-label="Search" aria-describedby="skErr" />
+              <button type="button" id="skCancel">Cancel</button>
+            </div>
+            <ul id="skSugg" role="listbox"></ul>
+            <span id="skErr" role="alert"></span>
+          </form>
+          <div id="skIdx"></div>
+          <ul id="skList"></ul>
+          <div id="skEmpty">Watch a stock and NotchAll tells you the moment it drops fast.<span id="skQuick"></span></div>
+        </div>
+        <div id="skDetail" hidden>
+          <div class="skd-head">
+            <button id="skBack" title="Back to the list"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <div class="skd-id"><b id="skdSym"></b><span id="skdName"></span></div>
+            <div class="skd-px"><b id="skdPrice"></b><span id="skdChg"></span></div>
+          </div>
+          <div class="skd-bar">
+            <div class="seg" id="skRange"><button type="button" data-r="1d" class="on">1D</button><button type="button" data-r="5d">5D</button><button type="button" data-r="1mo">1M</button><button type="button" data-r="6mo">6M</button><button type="button" data-r="1y">1Y</button><button type="button" data-r="5y">5Y</button></div>
+            <span id="skdAlert"></span>
+          </div>
+          <div id="skChart"><svg id="skSvg"></svg><div id="skLast"></div><div id="skTip"></div><span id="skChartMsg"></span></div>
+          <div id="skStats"></div>
+          <form id="skLines" autocomplete="off">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <label>Below <input id="skBelow" inputmode="decimal" placeholder="—" /></label>
+            <label>Above <input id="skAbove" inputmode="decimal" placeholder="—" /></label>
+            <span id="skLinesNote"></span>
+            <button type="button" id="skYahoo" title="Open on Yahoo Finance">Yahoo Finance ↗</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Servers: uptime monitor (src/servers.js). Each server is checked on its own interval; down → notification + red badge -->
+      <section id="tab-servers" class="tab">
+        <div id="svHead">
+          <span id="svSummary">No servers</span>
+          <button id="svCheckAll" title="Check all now"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button id="svAdd" title="Add a server"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <ul id="svList"></ul>
+        <div id="svEmpty">No servers yet. Click <b>Add</b> to watch a website (HTTP) or a port (TCP), like a database or SSH.</div>
+        <!-- one server up close (app.js › svDetail): 24 h chart, uptime, expiries, incidents, mute -->
+        <div id="svDetail" hidden>
+          <div class="svd-head">
+            <button type="button" id="svdBack" title="All servers" aria-label="All servers"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="dot"></span><div class="svd-nm"><b></b><span></span></div>
+            <div class="svd-acts"><button type="button" data-d="check">Check now</button><button type="button" data-d="mute">Mute</button><button type="button" data-d="edit">Edit</button></div>
+          </div>
+          <div class="svd-mute" hidden><span>Mute alerts for</span><button type="button" data-m="30">30 min</button><button type="button" data-m="60">1 hour</button><button type="button" data-m="240">4 hours</button><button type="button" data-m="1440">1 day</button></div>
+          <div class="svd-chart" aria-label="Last 24 hours"></div>
+          <div class="svd-axis"><span>24 h ago</span><span>12 h</span><span>now</span></div>
+          <div class="svd-stats"></div>
+          <!-- the last check, phase by phase (src/servers.js › checkHttp timing) and the health JSON's checks (parseHealth) -->
+          <div class="svd-timing" hidden></div>
+          <ul class="svd-health" hidden></ul>
+          <div class="svd-inc-hd" hidden><span>Incidents</span><button type="button" data-d="clear-inc" title="Forget past incidents (uptime is kept)">Clear</button></div>
+          <ul class="svd-inc"></ul>
+        </div>
+        <form id="svForm" hidden autocomplete="off">
+          <div class="sv-row">
+            <div class="seg" id="svType"><button type="button" data-t="http" class="on">HTTP</button><button type="button" data-t="tcp">TCP</button></div>
+            <input id="svName" placeholder="Name (optional)" maxlength="60" aria-label="Name" />
+          </div>
+          <input id="svTarget" placeholder="https://example.com/health" spellcheck="false" aria-label="Address" aria-describedby="svErr" />
+          <span id="svErr" role="alert"></span>
+          <!-- content check (HTTP): an exact status, and / or text the page must contain -->
+          <div class="sv-row sv-expect" id="svExpect">
+            <label>Expect status <input id="svExpStatus" inputmode="numeric" maxlength="3" placeholder="any" aria-label="Expected status code" /></label>
+            <input id="svExpText" placeholder="Page contains… (optional)" maxlength="100" aria-label="Text the page must contain" />
+            <label class="sv-health" title="The URL is a health endpoint (Spring Boot /actuator/health, ASP.NET Core, Kubernetes /healthz, or JSON like {&quot;status&quot;:&quot;ok&quot;,&quot;checks&quot;:{&quot;db&quot;:&quot;ok&quot;}}): a failing check marks the server down and names the part that broke"><input type="checkbox" id="svHealth" /> Health JSON</label>
+          </div>
+          <div class="sv-row">
+            <label>Check every <select id="svInterval"><option value="10">10 sec</option><option value="30">30 sec</option><option value="60" selected>1 min</option><option value="300">5 min</option><option value="900">15 min</option></select></label>
+            <span class="sv-hint" id="svHint">Down after 2 failed checks in a row</span>
+            <button type="button" id="svCancel">Cancel</button>
+            <button type="submit" id="svSave">Save</button>
+          </div>
+        </form>
+      </section>
+      <!-- Dev Ports: the local servers listening on this computer, with their project; Open / Copy URL / Stop
+           (app.js › ptRender, src/ports.js) -->
+      <section id="tab-ports" class="tab">
+        <div id="ptHead">
+          <span id="ptSummary">Looking…</span>
+          <label id="ptFind" title="Find a port, project or command"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="ptQuery" placeholder="Port or project" spellcheck="false" autocomplete="off" /></label>
+          <button id="ptRefresh" title="Refresh"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        </div>
+        <ul id="ptList"></ul>
+        <div id="ptEmpty" hidden></div>
+        <div id="ptFoot"><span id="ptNote"></span><button id="ptAll" type="button"></button></div>
+      </section>
+      <!-- Display: the connected displays drawn to scale (click one), extend / mirror, the picked display's resolution,
+           and a few share / present controls; the rest is in ⋯ (renderer/display.js, src/display.js) -->
+      <!-- Color: pick a colour anywhere on screen (main.js › pickColor). Left: the colour itself + recent picks.
+           Right: copy it as HEX / RGB / HSL / SwiftUI, its tints and shades, and text contrast. -->
+      <section id="tab-color" class="tab empty">
+        <div id="crCard">
+          <div id="crHead"><b id="crHex">Pick a color</b><span id="crCopied">✓ Copied</span><span id="crHint">Click the eyedropper, then any pixel on screen · ⌃⌥C from any app</span></div>
+          <button id="crPickBtn" title="Pick a colour on screen (⌃⌥C from any app)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>
+          <div id="crRecent" title="Recent colours · right-click to clear"></div>
+        </div>
+        <div id="crSide">
+          <span class="cr-lbl">Copy as</span>
+          <div id="crFmt"><button data-fmt="hex" class="on">HEX</button><button data-fmt="rgb">RGB</button><button data-fmt="hsl">HSL</button><button data-fmt="swift">Swift</button></div>
+          <button id="crField" title="Copy"><b></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <div id="crShades"></div>
+          <div id="crFoot"><span id="crAa"><b>Aa</b> <span></span></span><span id="crOf"></span></div>
+        </div>
+      </section>
+      <!-- Site Stack: what the site in the browser's front tab is built with (main.js › scanStack, src/stack.js) -->
+      <section id="tab-stack" class="tab" data-state="idle" data-view="pick">
+        <!-- step 1: pick which open tab to scan (or paste a URL); nothing is scanned until you choose -->
+        <div id="ssPick">
+          <div class="ssp-head">
+            <label id="ssPickSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="ssPickInput" placeholder="Search your tabs, or paste a URL and press Return" spellcheck="false" autocomplete="off" /></label>
+            <button id="ssPickRefresh" title="Reload the list of tabs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+          </div>
+          <div id="ssPickList"></div>
+          <div id="ssPickFoot"></div>
+        </div>
+        <div id="ssCard">
+          <!-- the landing page as captured by the hidden window, in a little browser frame -->
+          <div id="ssShot" title="Click to enlarge">
+            <div class="ss-bar"><i></i><i></i><i></i><span id="ssUrl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b id="ssHost">Site Stack</b></span></div>
+            <div id="ssPic">
+              <div id="ssPh"><div id="ssIconBox"><img id="ssIcon" alt="" /><span id="ssIconFb"></span></div></div>
+              <img id="ssImg" alt="" />
+              <div id="ssScanLine"></div>
+              <div id="ssZoomBar"><button id="ssOpenSite">Open site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button><button id="ssZoomClose" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+              <span id="ssZoomHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
+            </div>
+          </div>
+          <div id="ssWho"><button id="ssBack" title="Pick another site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Tabs</button><span id="ssTitle">What the site in your browser is built with</span><button id="ssRescan" title="Scan again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div>
+        </div>
+        <div id="ssSide">
+          <div id="ssList"></div>
+          <div id="ssMsg"><b></b><span></span><button id="ssMsgBtn" hidden></button></div>
+          <div id="ssFoot"><span id="ssCount"></span><span id="ssProg"><i></i>Running the page…</span><span id="ssVia"></span><button id="ssCreditsBtn" title="Logo credits">ⓘ</button></div>
+          <div id="ssCredits" hidden><div class="ssc-head"><b>Logos</b><button id="ssCreditsX" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><span>From Simple Icons. Logos are trademarks of their owners, shown only to name the technology; no endorsement implied. Credits:</span><ul></ul></div>
+        </div>
+      </section>
+      <section id="tab-display" class="tab">
+        <div id="dpTop">
+          <div id="dpMap"></div>
+          <div id="dpInfo">
+            <span id="dpName">–</span>
+            <b id="dpRes">–</b>
+            <div id="dpSubRow"><span id="dpSub"></span><button id="dpMain" title="Move the menu bar and Dock to this display">Make main</button></div>
+            <div id="dpCtl"><select id="dpModes" title="Resolution"></select></div>
+          </div>
+        </div>
+        <div id="dpBar">
+          <div class="seg" id="dpMode"></div>
+          <span id="dpHint"></span>
+          <span id="dpNote"></span>
+          <button class="dp-ic dp-tg" id="dpShareHide" title="Hide the notch from screen shares and recordings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9 9 0 0 1 12 4c7 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3 8 10 8a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg></button>
+          <button class="dp-ic dp-tg" id="dpAwake" title="Keep the screen awake while presenting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg></button>
+          <button class="dp-ic" data-act="screenshot" title="Screenshot &amp; screen recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+          <button class="dp-ic" id="dpMore" title="More: AirPlay, Screen Sharing, desktop icons, settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        </div>
+      </section>
+    </div>
+  </div><nav id="tabs">
+    <!-- Glass for the dock: its own piece of the desktop picture, blurred (app.js › dockGlass); not a tab -->
+    <span id="dockGlass" aria-hidden="true"><i></i></span>
+    <button data-tab="home" data-title="Now Playing" class="on" title="Now Playing"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
+    <button data-tab="shelf" data-title="Shelf" title="Shelf"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span id="shelfCount"></span></button>
+ <button data-tab="downloads" data-title="Downloads" title="Downloads" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg><span id="dlCount"></span></button>
+    <button data-tab="agents" data-title="Progress" title="Agents"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span class="lbl">Agents</span></button>
+    <button data-tab="prompter" data-title="Teleprompter" title="Teleprompter"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H3M17 18H3M21 6H3"/></svg><span class="lbl">Prompter</span></button>
+    <button data-tab="notes" data-title="Notes" title="Notes · record &amp; transcribe"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><i id="notesDot"></i><span class="lbl">Notes</span></button>
+    <button data-tab="system" data-title="System" title="System · CPU, memory, network, temperature"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span class="lbl">System</span></button>
+    <button data-tab="servers" data-title="Servers" title="Servers · uptime monitor"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><span id="svBadge"></span><span class="lbl">Servers</span></button>
+    <button data-tab="ports" data-title="Dev Ports" title="Dev Ports · the dev servers running on this computer"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></svg><span class="lbl">Ports</span></button>
+    <button data-tab="stocks" data-title="Stocks" title="Stocks · watchlist and crash alerts"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span id="skBadge"></span><span class="lbl">Stocks</span></button>
+    <button data-tab="display" data-title="Display" title="Display · extend, mirror, share your screen"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Display</span></button>
+    <button data-tab="color" data-title="Color Picker" title="Color · pick a colour anywhere on screen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg><span class="lbl">Color</span></button>
+    <button data-tab="stack" data-title="Site Stack" title="Site Stack · what the site in your browser is built with"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span class="lbl">Stack</span></button>
+    <button data-tab="activity" data-title="Activity" title="Activity · everything NotchAll noticed"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="actBadge"></span><span class="lbl">Activity</span></button>
+    <!-- not a <button>: every button in #tabs is a tab -->
+    <!-- ⋯ More (app.js › Dock): every tab with its name, pin one to keep it in the dock. Not <button>s: the tab
+         handlers above attach to every #tabs button -->
+    <span id="moreBtn" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-label="More tabs"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></span>
+    <div id="morePop" hidden role="menu" aria-label="All tabs"></div>
+    <div id="dockMenu" hidden role="menu"><span role="menuitem" tabindex="0" data-act="unpin">Remove from Dock</span></div>
+    <span id="settingsBtn" role="button" tabindex="0" title="Settings (⌘,)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+  </nav></div>
+  <script src="live-api.js"></script>
+  <script src="demo-api.js"></script><!-- the setup assistant's preview only (?demo=1); does nothing in the notch -->
+  <script src="tech-icons.js"></script><!-- Site Stack logos (Simple Icons, CC0) -->
+  <script src="agent-marks.js"></script><!-- coding agents' marks (Simple Icons, CC0) -->
+  <script src="acct-limits.js"></script><!-- per-account limits for the Agents tab (window.NotchAcctLimits) -->
+  <script src="app.js"></script>
+  <script src="display.js"></script>
+  <script src="clipboard.js"></script>
+  <script src="stocks.js"></script>
+  <script src="convert.js"></script>
+  <script type="module" src="bt3d.js"></script>
+<!-- the bamboo your pointer holds while you play with the notch pet (app.js › Bamboo game) -->
+<div id="petBamboo" aria-hidden="true" hidden><svg viewBox="0 0 26 30"><path class="stalk" d="M6 3L19 27"/><path class="node" d="M9.2 8.4l2.2-1.2M12.4 14.3l2.2-1.2M15.6 20.2l2.2-1.2"/><ellipse class="leaf" cx="4.6" cy="5" rx="4" ry="1.4" transform="rotate(-35 4.6 5)"/><ellipse class="leaf" cx="8.4" cy="2.6" rx="3.6" ry="1.3" transform="rotate(20 8.4 2.6)"/></svg></div>
+</body>
+</html>

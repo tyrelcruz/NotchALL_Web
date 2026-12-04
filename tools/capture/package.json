@@ -1,0 +1,19 @@
+{
+  "name": "notchall-capture",
+  "private": true,
+  "type": "module",
+  "description": "Captures the real NotchAll notch in demo mode for the website's screenshots and videos.",
+  "scripts": {
+    "dev": "node cap-dev2.mjs && node cap-dev-video.mjs",
+    "interview": "node cap-int.mjs && node vid-coach.mjs",
+    "day": "node day.mjs",
+    "share": "node share-capture.mjs",
+    "all": "npm run dev && npm run interview && npm run day && npm run share",
+    "publish": "sh publish.sh ../../public/shots",
+    "plain": "PLAIN=1 npm run dev && PLAIN=1 npm run interview && PLAIN=1 npm run day",
+    "publish-plain": "sh publish.sh ../../public/shots/notch out-plain && node focus.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}

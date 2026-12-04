@@ -1,0 +1,175 @@
+/* ================= Stocks tab (renderer/stocks.js) =================
+   Header (market open/closed · summary · refresh · add), the index strip, then your watchlist: symbol, intraday
+   sparkline, price and day change. A row that's crashing turns red. Click a row: chart, ranges, stats, price alerts. */
+#tab-stocks { flex-direction: column; width: 460px; min-height: 0; --sk-up: #30d158; --sk-dn: #ff453a; --sk-warn: #ffd60a; }
+#notch.fixed-size #tab-stocks { width: auto !important; }
+#skMain { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; }
+#skMain[hidden], #skDetail[hidden], #skForm[hidden], #skEmpty[hidden], #skIdx[hidden], #skList[hidden] { display: none !important; }
+
+/* header: plain status text, then quiet round buttons (no pills or big buttons competing with the prices) */
+#skHead { display: flex; align-items: center; gap: 6px; flex: none; padding: 0 2px 0 4px; min-width: 0; height: 24px; }
+#skMarket { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; color: #8e8e93; white-space: nowrap; flex: none; }
+#skMarket i { width: 6px; height: 6px; border-radius: 50%; background: #636366; }
+#skMarket[data-st="open"] { color: #e5e5ea; } #skMarket[data-st="open"] i { background: var(--sk-up); box-shadow: 0 0 6px var(--sk-up); }
+#skMarket[data-st="pre"] i, #skMarket[data-st="post"] i { background: var(--sk-warn); }
+#skSummary { flex: 1; min-width: 0; font-size: 10.5px; color: #636366; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skSummary::before { content: '·'; margin-right: 6px; }
+#skSummary:empty::before { content: none; }
+#skSummary b { color: var(--sk-dn); font-weight: 700; }
+#skSummary .err { color: #ff9f0a; }
+#skHead button { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: transparent; color: #8e8e93;
+  transition: background .15s, color .15s; }
+#skHead button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+#skAdd { background: rgba(10, 132, 255, .2) !important; color: #4ea1ff !important; }
+#skAdd:hover { background: #0a84ff !important; color: #fff !important; }
+#skRefresh.spin svg { animation: svSpin .8s linear infinite; }
+
+/* add */
+#skForm { position: relative; display: flex; flex-direction: column; gap: 4px; flex: none; }
+.sk-row { display: flex; gap: 6px; }
+#skInput { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border-radius: 8px; border: 1px solid #2c2c30; background: #161618; color: #f2f2f7;
+  font-family: inherit; font-size: 11.5px; outline: 0; }
+#skInput:focus { border-color: #0a84ff; }
+#skCancel { height: 26px; padding: 0 10px; border-radius: 8px; background: #1e1e21; color: #c7c7cc; font-size: 11px; font-weight: 600; }
+#skCancel:hover { background: #2c2c30; color: #fff; }
+#skSugg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; max-height: 150px; overflow-y: auto; scrollbar-width: none; }
+#skSugg:empty { display: none; }
+#skSugg li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 24px; padding: 0 8px;
+  border-radius: 7px; cursor: pointer; font-size: 11px; }
+#skSugg li:hover, #skSugg li.sel { background: #1f2a3a; }
+#skSugg li b { font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#skSugg li span { color: #c7c7cc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#skSugg li small { color: #636366; font-size: 9.5px; white-space: nowrap; }
+#skErr { font-size: 10px; color: #ff9f0a; min-height: 0; }
+#skErr:empty { display: none; }
+
+/* index strip: one slim row, three columns split by hairlines (no cards) */
+#skIdx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; padding: 2px 0 8px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.sk-ix { display: flex; flex-direction: column; gap: 2px; padding: 3px 10px; min-width: 0; cursor: pointer; border-radius: 8px; transition: background .15s; }
+.sk-ix { position: relative; }
+.sk-ix + .sk-ix::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 1px; background: rgba(255, 255, 255, .08); }
+.sk-ix:hover { background: rgba(255, 255, 255, .06); }
+.sk-ix .t, .sk-ix .b { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.sk-ix .n { font-size: 10px; color: #8e8e93; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-ix .c { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.sk-ix .v { font-size: 13px; font-weight: 700; color: #f2f2f7; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-ix svg { flex: none; width: 40px; height: 14px; }
+.sk-ix.crash .n { color: var(--sk-dn); }
+.sk-ix.crash .n::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 4px 1px 0; border-radius: 50%; background: var(--sk-dn); }
+#tab-stocks .up { color: var(--sk-up); } #tab-stocks .dn { color: var(--sk-dn); } #tab-stocks .flat { color: #8e8e93; }
+
+/* watchlist: a plain list with hairline separators; symbol · chart · price over a solid change pill */
+#skList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; overflow-y: auto; min-height: 0; max-height: 200px;
+  flex: 1 1 auto; scrollbar-width: none; overscroll-behavior: contain; }
+#skList::-webkit-scrollbar { display: none; }
+#skList li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px; align-items: center; gap: 14px; min-height: 42px;
+  padding: 0 8px; border-radius: 9px; flex: none; cursor: pointer; outline: 0; transition: background .15s; }
+#skList li + li::before { content: ''; position: absolute; left: 8px; right: 8px; top: 0; height: 1px; background: rgba(255, 255, 255, .07); }
+#skList li:hover + li::before, #skList li:hover::before, #skList li.crash::before, #skList li.crash + li::before { opacity: 0; }
+#skList li:hover, #skList li:focus-visible { background: rgba(255, 255, 255, .06); }
+#skList li:focus-visible { box-shadow: inset 0 0 0 1.5px #0a84ff; }
+#skList li.dragging { opacity: .4; }
+#skList li.over { box-shadow: inset 0 2px 0 #0a84ff; }
+#skList .id { grid-column: 1; grid-row: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#skList .id b { font-size: 13px; font-weight: 700; color: #f2f2f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+#skList .id span { font-size: 10.5px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skList .id .star { flex: none; width: 14px; height: 14px; margin-left: -2px; padding: 0; background: none; border: 0; font-size: 12px; line-height: 14px;
+  color: #48484a; cursor: pointer; transition: color .15s, transform .15s; }
+#skList .id .star:hover { color: #ffd60a; transform: scale(1.15); }
+#skList .id .star.on { color: #ffd60a; }
+#skList li.untracked .id b { color: #aeaeb2; }
+/* jumping fast: a green edge and wash */
+#skList li.surge { background: rgba(48, 209, 88, .13); }
+#skList li.surge::after { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--sk-up); }
+#skList li.surge::before, #skList li.surge + li::before { opacity: 0; }
+#skList .id .tag.up { background: #2a9d48; }
+#skList .id .bell { flex: none; width: 10px; height: 10px; color: #8e8e93; }
+#skList .spark { grid-column: 2; grid-row: 1; width: 76px; height: 24px; transition: opacity .15s; }
+#skList .px { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; }
+#skList .px b { font-size: 12.5px; font-weight: 600; color: #f2f2f7; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#skList .chg { min-width: 62px; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; text-align: right;
+  font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; background: #48484a; box-sizing: border-box; }
+#skList .chg.up { background: #2a9d48; color: #fff; }
+#skList .chg.dn { background: #d93a30; color: #fff; }
+#skList li.stale .px b { color: #8e8e93; }
+#skList li .err { color: #ff9f0a; }
+/* crashing: a red edge and wash, a tag by the symbol, the pill pulses */
+#skList li.crash { background: rgba(255, 69, 58, .15); }
+#skList li.crash::after { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--sk-dn); }
+#skList li.crash:hover { background: rgba(255, 69, 58, .22); }
+#skList li.crash .chg { background: var(--sk-dn); animation: skPulse 1.6s ease-in-out infinite; }
+#skList .id .tag { flex: none; overflow: visible; padding: 0 5px; border-radius: 4px; background: var(--sk-dn); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: .04em;
+  text-transform: uppercase; line-height: 14px; }
+@keyframes skPulse { 50% { box-shadow: 0 0 0 3px rgba(255, 69, 58, .25); } }
+#skList li.fresh-up .px b { animation: skFlashUp .9s var(--out); }
+#skList li.fresh-dn .px b { animation: skFlashDn .9s var(--out); }
+@keyframes skFlashUp { 0% { color: var(--sk-up); } }
+@keyframes skFlashDn { 0% { color: var(--sk-dn); } }
+/* hover: remove, in the chart's spot (the chart fades) — no overlay over the price */
+#skList .acts { grid-column: 2; grid-row: 1; justify-self: end; display: none; }
+#skList li:hover .acts { display: flex; }
+#skList li:hover .spark { opacity: .2; }
+#skList .acts button { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.14); }
+#skList .acts button:hover { background: rgba(255,255,255,.26); }
+#skList .acts button.sure, #skList .acts button[data-act="remove"]:hover { background: var(--sk-dn); }
+#skEmpty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px; text-align: center; font-size: 11px; color: #8e8e93; }
+#skQuick { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#skQuick button { height: 22px; padding: 0 9px; border-radius: 99px; background: #1e1e21; color: #e5e5ea; font-size: 10.5px; font-weight: 600; }
+#skQuick button:hover { background: #0a84ff; color: #fff; }
+
+/* detail */
+#skDetail { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; animation: stepIn .3s var(--out); }
+.skd-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#skBack { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #1e1e21; color: #c7c7cc; flex: none; }
+#skBack:hover { background: #2c2c30; color: #fff; }
+.skd-id { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.skd-id b { font-size: 13.5px; font-weight: 700; color: #fff; }
+.skd-id span { font-size: 10.5px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skd-px { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.skd-px b { font-size: 16px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.skd-px span { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.skd-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#skRange button { height: 20px; padding: 0 9px; font-size: 10.5px; }
+#skdAlert { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; font-weight: 700; color: var(--sk-dn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skChart { position: relative; height: 164px; border-radius: 10px; background: #111113; flex: none; overflow: hidden; }
+#skSvg { position: absolute; inset: 8px 4px 8px 8px; width: calc(100% - 12px); height: calc(100% - 16px); overflow: visible; }
+#skSvg .line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+#skSvg .grid { stroke: rgba(255, 255, 255, .07); stroke-width: 1; shape-rendering: crispEdges; }
+#skSvg .ax { fill: #77777c; font-size: 9.5px; font-variant-numeric: tabular-nums; text-anchor: end; }
+#skSvg .tx { text-anchor: middle; }
+#skSvg .base { stroke: #48484a; stroke-width: 1; stroke-dasharray: 3 3; }
+#skSvg .cross { stroke: #8e8e93; stroke-width: 1; stroke-dasharray: 2 2; }
+#skSvg .end { stroke: #111113; stroke-width: 1.5; }
+#skSvg .hdot { stroke: #fff; stroke-width: 1.5; }
+#skLast { position: absolute; right: 4px; padding: 1px 5px; border-radius: 4px; color: #fff; font-size: 9.5px; font-weight: 700; line-height: 14px;
+  font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; display: none; transform: translateY(-50%); }
+#skTip { position: absolute; top: 6px; padding: 2px 6px; border-radius: 5px; background: rgba(28, 28, 31, .92); font-size: 10px; color: #f2f2f7;
+  font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; display: none; transform: translateX(-50%); }
+#skChartMsg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10.5px; color: #636366; pointer-events: none; }
+#skChartMsg:empty { display: none; }
+#skStats { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, .8fr); gap: 3px 10px; padding: 0 2px; flex: none; }
+#skStats div { display: flex; flex-direction: column; min-width: 0; }
+#skStats label { font-size: 9px; color: #77777c; text-transform: uppercase; letter-spacing: .04em; }
+#skStats b { font-size: 11px; font-weight: 600; color: #e5e5ea; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skLines { display: flex; align-items: center; gap: 8px; flex: none; padding: 5px 8px; border-radius: 9px; background: #161618; color: #8e8e93; font-size: 10.5px; }
+#skLines svg { flex: none; }
+#skLines label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#skLines input { width: 70px; height: 20px; padding: 0 6px; border-radius: 6px; border: 1px solid #2c2c30; background: #0e0e10; color: #f2f2f7;
+  font-family: inherit; font-size: 11px; font-variant-numeric: tabular-nums; outline: 0; }
+#skLines input:focus { border-color: #0a84ff; }
+#skLines input[aria-invalid="true"] { border-color: var(--sk-dn); }
+#skLinesNote { flex: 1; min-width: 0; font-size: 9.5px; color: #636366; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skLinesNote.ok { color: var(--sk-up); }
+#skYahoo { flex: none; height: 20px; padding: 0 8px; border-radius: 6px; background: #1e1e21; color: #c7c7cc; font-size: 10px; font-weight: 600; }
+#skYahoo:hover { background: #2c2c30; color: #fff; }
+
+/* tab button: how many are crashing right now */
+#skBadge:empty { display: none; }
+#skBadge { min-width: 15px; height: 15px; padding: 0 4px; border-radius: 99px; display: inline-grid; place-items: center;
+  background: #ff453a; color: #fff; font-size: 9.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#skBadge.pop { animation: badgePop .5s var(--out); }
+
+/* Glass */
+#notch.glass :is(#skLines, #skChart) { background-color: rgba(255, 255, 255, .06) !important; }
+#skLines[hidden], #skHead button[hidden] { display: none !important; }
+#skAdd svg { width: 13px; height: 13px; }

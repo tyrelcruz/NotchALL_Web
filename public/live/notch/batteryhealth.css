@@ -1,0 +1,35 @@
+/* ================= System tab › Battery card (renderer/batteryhealth.js) =====================================
+   A strip under the fan / top apps, same tile as the others (.st-card, style.css): header "Battery 80%" with what
+   it's doing on the right (like the fan's mode), a thin level bar, then the facts: Health · Cycles · Temp · Charger.
+   Green; yellow / red when it's running low on battery (.st-card[data-lvl]). Hidden on a desktop. */
+#stBatt { --st-c: #30d158; flex: none; min-height: 0; padding: 6px 9px 7px; gap: 4px; }
+#stBatt[hidden], #tab-system.detail #stBatt { display: none; }
+#stBatt .bh-ic { display: flex; }
+#stBatt .bh-ic svg { width: 13px; height: 13px; }
+#bhLvl { margin-left: 4px; color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
+#bhState { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 9px; letter-spacing: .03em;
+  text-transform: uppercase; color: var(--st-c); font-variant-numeric: tabular-nums; }
+#stBatt[data-state="held"] #bhState, #stBatt[data-state="discharging"]:not([data-lvl="warn"]):not([data-lvl="bad"]) #bhState { color: #8e8e93; }
+.bh-bar { height: 3px; border-radius: 2px; background: #2c2c30; overflow: hidden; }
+.bh-bar i { display: block; height: 100%; width: calc(var(--lvl, 0) * 100%); border-radius: inherit; background: var(--st-c); transition: width .4s; }
+.bh-facts { display: flex; gap: 12px; min-width: 0; font-size: 10px; line-height: 14px; color: #8e8e93; white-space: nowrap; overflow: hidden; }
+.bh-facts:empty { display: none; }
+.bh-f b { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bh-f em { font-style: normal; color: #8e8e93; }
+.bh-f[data-tone="good"] em { color: #30d158; }
+.bh-f[data-tone="fair"] em, .bh-f[data-tone="fair"] b { color: #ffd60a; }
+.bh-f[data-tone="bad"] em, .bh-f[data-tone="bad"] b { color: #ff453a; }
+
+/* glass: the track was solid on black */
+#notch.glass .bh-bar { background: rgba(255,255,255,.14); }
+#notch.glass .bh-facts, #notch.glass .bh-f:not([data-tone]) em { color: var(--sg-txt2, #8e8e93); }
+
+/* narrow notch: drop the charger, then the temperature, and the time from the header */
+@container (max-width: 420px) {
+  .bh-f[data-k="charger"] { display: none; }
+  .bh-facts { gap: 9px; }
+}
+@container (max-width: 300px) {
+  .bh-f[data-k="temp"] { display: none; }
+  .bh-f[data-k="cycles"] em { display: none; }
+}

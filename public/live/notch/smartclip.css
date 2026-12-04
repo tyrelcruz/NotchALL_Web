@@ -1,0 +1,24 @@
+/* ================= Smart clipboard actions (renderer/smartclip.js) ==============================================
+   The copy pill's right wing: "Copied" makes way for one button, "[pin] Maps", "[cal] Add Event", tinted with the
+   pill's green. The wing is sized from its content (app.js › onOcrStatus), so it never reaches under the camera. */
+#miniSc { display: none; }
+#notch.sc-on #miniOcrT > b { display: none; }
+#notch.sc-on #miniSc { display: inline-flex; align-items: center; gap: 4px; height: max(16px, min(20px, calc(var(--mini-h) - 8px)));
+  padding: 0 8px 0 6px; border-radius: 99px; cursor: pointer; font-size: 11.5px; font-weight: 600; line-height: 1;
+  color: #fff; background: color-mix(in srgb, var(--ocr-c) 30%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ocr-c) 45%, transparent);
+  transition: background .15s, transform .15s var(--out); }
+#notch.sc-on #miniSc:hover { background: color-mix(in srgb, var(--ocr-c) 48%, transparent); }
+#notch.sc-on #miniSc:active { transform: scale(.94); }
+#miniSc .sc-ic { display: grid; place-items: center; width: 12px; height: 12px; flex: none; }
+#miniSc .sc-ic svg { width: 12px; height: 12px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#miniSc .sc-t { white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#miniSc.busy { opacity: .6; pointer-events: none; }
+#miniSc.done { background: #30d158; color: #000; box-shadow: none; }
+#miniSc.done .sc-ic { display: none; }
+#miniSc.err { background: color-mix(in srgb, #ff453a 35%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ff453a 55%, transparent); }
+
+/* Shelf › Clipboard: the row's best action, next to pin / remove (shown on hover like them) */
+.cp-acts .sc { color: #30d158; }
+.cp-acts .sc svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cp-acts .sc:hover { background: color-mix(in srgb, #30d158 40%, transparent); color: #fff; }
+.cp-acts .sc.err { color: #ff453a; }

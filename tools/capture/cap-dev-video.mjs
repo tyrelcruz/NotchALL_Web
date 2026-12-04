@@ -1,0 +1,11 @@
+import { open, OUT } from "./harness.mjs";
+import * as D from "./data-dev.mjs";
+import { execSync } from "node:child_process";
+const t0 = Date.now();
+const h = await open({ overrides: D.calmOverrides, video: 'dev-agents-raw' });
+const start = (Date.now() - t0) / 1000;
+await D.agentsTour(h);
+console.log(await h.done(), 'start', start);
+execSync(`ffmpeg -y -loglevel error -ss ${(start + 0.25).toFixed(2)} -i "${OUT}/dev-agents-raw.webm" -c:v libvpx-vp9 -b:v 0 -crf 30 -an "${OUT}/dev-agents.webm"`);
+execSync(`rm "${OUT}/dev-agents-raw.webm"`);
+console.log(execSync(`ffprobe -v error -show_entries format=duration:stream=width,height -of default=nw=1 "${OUT}/dev-agents.webm"`).toString());

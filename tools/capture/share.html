@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Host page for the share light: the real notch (index.html?demo=1) and the real share-light overlay (fx.html?demo=1)
+     stacked like the setup assistant does it (renderer/onboarding.js › Stage.init). The notch's FX.level / FX.pulse come
+     up as { t: 'fx', cmd } and are passed to the overlay as the fx.onCmd event, the way main.js › runFx does. -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0c1c; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; color-scheme: normal; background: transparent; }
+  #fx { z-index: 50; pointer-events: none; }
+</style></head><body>
+<script>
+  const q = new URLSearchParams(location.search);
+  const R = q.get('r'); // the app's renderer folder, passed in by share.mjs
+  const n = document.createElement('iframe'); n.id = 'n';
+  // ?zoom=2 (HD capture): the window is twice the size and both pages zoom themselves, so text stays sharp
+  const Z = q.get('zoom') ? '&zoom=' + q.get('zoom') : '';
+  n.src = R + 'index.html?demo=1&h=32&bar=0&cam=180&notch=1&platform=darwin' + Z;
+  const fx = document.createElement('iframe'); fx.id = 'fx';
+  fx.src = R + 'fx.html?demo=1' + (q.get('fxzoom') ? '&zoom=' + q.get('fxzoom') : '');
+  document.body.append(n, fx);
+  window.FX_VOL = 0;   // 0: the light runs on its own timing (no sound), like the assistant unless you clicked the row
+  window.toNotch = (m) => n.contentWindow.postMessage(m, '*');
+  window.toFx = (m) => fx.contentWindow.postMessage(m, '*');
+  window.fxLog = [];
+  fx.onload = () => { window.toFx({ t: 'assets', sound: null }); window.fxReady = true; };
+  n.onload = () => { window.notchReady = true; };
+  addEventListener('message', (e) => {
+    if (e.source !== n.contentWindow || !e.data || e.data.t !== 'fx') return;
+    const cmd = e.data.cmd.t === 'pulse' ? { ...e.data.cmd, sound: window.FX_VOL } : e.data.cmd;
+    window.fxLog.push([Math.round(performance.now()), cmd.t, cmd.v]);
+    window.toFx({ t: 'event', name: 'fx.onCmd', value: cmd });
+  });
+</script>
+</body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <!-- img-src data: is for the glass-warp filter's feImage maps (generated in fx-warp.js) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+  <style>
+    html, body { margin: 0; background: transparent; overflow: hidden; }
+    #fx { position: fixed; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+    #fx.on { visibility: visible; }
+    /* glass-warp layer: bends whatever this page draws behind it (the light in #fx) along the burst's wave.
+       The filter only runs while a wave is on screen. */
+    #warp { position: fixed; inset: 0; pointer-events: none; }
+    #warp.on { backdrop-filter: url(#namedrop-ripple); }
+    #warp-defs { position: absolute; width: 0; height: 0; }
+  </style>
+</head>
+<body>
+  <!-- proximity-share light effect: a click-through overlay across the top of the display (see main.js "fx") -->
+  <!-- data-edge: the screen edge the phone is held against (right | left | top | bottom); data-at: where along it, 0..1 -->
+  <canvas id="fx" data-dpr="1" data-edge="bottom" data-at="0.5" aria-hidden="true"></canvas>
+  <div id="warp" aria-hidden="true"></div>
+
+  <!-- NameDrop ripple: a radial ring (feImage) × a direction field → feDisplacementMap pushes pixels along the
+       ring's radius (a radial gradient on its own would only shift them diagonally, since R and G would be equal).
+       sRGB matters: in the default linearRGB, 50% grey isn't 0.5 and everything would drift. -->
+  <svg id="warp-defs" aria-hidden="true">
+    <filter id="namedrop-ripple" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feImage id="nd-dir-x" preserveAspectRatio="none" result="dirX" />        <!-- R = horizontal position from the centre -->
+      <feImage id="nd-dir-y" preserveAspectRatio="none" result="dirY" />        <!-- G = vertical position from the centre -->
+      <feComposite in="dirX" in2="dirY" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="dir" />
+      <feImage id="nd-ring" preserveAspectRatio="none" result="ring" />         <!-- the radial gradient: signed ring profile -->
+      <!-- map = 0.5 + 2·(dir − 0.5)·(ring − 0.5): direction × ring, per channel -->
+      <feComposite in="dir" in2="ring" operator="arithmetic" k1="2" k2="-1" k3="-1" k4="1" result="map" />
+      <feDisplacementMap id="nd-disp" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <script src="demo-api.js"></script><!-- the setup assistant's preview only (?demo=1); does nothing here otherwise -->
+  <script src="fx.js"></script>
+  <script src="fx-warp.js"></script>
+  <script src="fx-sound.js"></script>
+  <script src="fx-host.js"></script>
+</body>
+</html>

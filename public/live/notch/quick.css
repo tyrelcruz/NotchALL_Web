@@ -1,0 +1,46 @@
+/* Quick bar (renderer/quick.js): one line in the open notch; the answers drop in below as you type.
+   The open notch is sized to its content (app.js › fitToContent), so while the bar shows (#notch.quick) it is the
+   only thing in the panel and the notch springs to the bar's size. Three answer rows are kept free, so the notch
+   doesn't jump as answers come and go while you type. */
+#notch.quick #panel > :not(#quickBar) { display: none !important; }
+/* the panel's first row (#topline, hidden here) is the strip beside the camera: start below it */
+#quickBar { margin-top: calc(var(--safe-h) + 4px); width: 560px; max-width: 100%; display: flex; flex-direction: column; gap: 6px; animation: qbIn .28s var(--out); }
+#notch.fixed-size #quickBar { width: auto; flex: 1 1 auto; min-height: 0; }   /* Settings › Size: fill the chosen size */
+#quickBar[hidden] { display: none; }
+@keyframes qbIn { from { opacity: 0; transform: translateY(-4px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { #quickBar { animation: none; } }
+
+.qb-field { flex: none; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 10px 0 12px; border-radius: 13px;
+  background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: #8e8e93; cursor: text;
+  transition: box-shadow .15s ease, color .15s ease; }
+.qb-field:focus-within { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); color: #d1d1d6; }
+#quickInput { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; color: #fff;
+  font: 500 17px/1 -apple-system, "Segoe UI", system-ui, sans-serif; user-select: text; caret-color: var(--accent, #6fe08a); }
+#quickInput::placeholder { color: #636366; }
+#quickBar kbd { flex: none; font: 600 10px/1 -apple-system, "Segoe UI", system-ui, sans-serif; color: #8e8e93; padding: 3px 5px;
+  border-radius: 5px; background: rgba(255,255,255,.08); }
+
+#quickList { list-style: none; display: flex; flex-direction: column; gap: 2px; height: 124px; overflow: hidden; }
+#notch.fixed-size #quickList { height: auto; flex: 1 1 auto; min-height: 0; }
+#quickList li { flex: none; display: flex; align-items: baseline; gap: 10px; padding: 8px 10px 8px 12px; border-radius: 10px; cursor: pointer; min-width: 0; }
+#quickList li.on { background: rgba(255,255,255,.1); }
+.qb-t { flex: 0 1 auto; min-width: 0; font: 600 20px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; }
+.qb-s { flex: 1 1 0; min-width: 0; color: #8e8e93; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#quickList li kbd { align-self: center; visibility: hidden; }
+#quickList li.on kbd { visibility: visible; }
+/* nothing to run (no exchange rates yet): a note, not an answer */
+#quickList li.inert { cursor: default; }
+#quickList li.inert .qb-t { font-size: 15px; font-weight: 500; color: #aeaeb2; }
+#quickList li.inert kbd { display: none; }
+/* Enter: the provider's word ('Copied') in the accent colour, then the bar closes */
+#quickBar.done li.on .qb-s { color: var(--accent, #6fe08a); font-weight: 600; }
+/* empty field: examples where the answers go */
+#quickHint { margin-top: -124px; height: 124px; color: #636366; font-size: 12px; line-height: 1.7; padding: 6px 12px; white-space: pre-line; overflow: hidden; pointer-events: none; }
+#quickHint[hidden] { display: none; }
+
+/* the dock's calculator button: same look as Settings next to it */
+#quickBtn { display: grid; place-items: center; width: 28px; height: 28px; margin-left: 4px; border-radius: 99px; color: #6e6e73; cursor: pointer; flex: none; }
+#quickBtn:hover, #notch.quick #quickBtn { color: #fff; background: #222; }
+#notch.glass #quickBtn { color: rgba(235,235,245,.72); }
+#notch.glass #quickBtn:hover, #notch.glass.quick #quickBtn { color: #fff; background: rgba(255,255,255,.14); }

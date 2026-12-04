@@ -1,0 +1,77 @@
+/* ================= Display tab (renderer/display.js) ==========================================================
+   One card: the displays drawn to scale (click one to pick it) | the picked display: resolution, Make main.
+   Below it one quiet bar: Extend / Mirror on the left, four round buttons on the right (hide from shares, keep
+   awake, screenshot, ⋯ for the rest). Feedback replaces the hint text in the middle for a few seconds. */
+#tab-display { flex-direction: column; gap: 8px; width: 420px; container-type: inline-size; min-height: 0; --dp-c: #64d2ff; }
+#notch.fixed-size #tab-display { width: auto !important; overflow-y: auto; scrollbar-width: none; }
+
+#dpTop { display: flex; gap: 12px; flex: 1 1 auto; min-height: 92px; padding: 10px 12px; border-radius: 14px; background: #161618; }
+
+/* arrangement map */
+#dpMap { position: relative; flex: 1 1 55%; min-width: 0; }
+.dp-scr { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 5px;
+  background: #222225; border: 1.5px solid #343438; color: #8e8e93; font-family: inherit; font-size: 9.5px; font-weight: 600; line-height: 1.15;
+  text-align: center; padding: 3px; overflow: hidden; cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.dp-scr span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.dp-scr:hover { border-color: #5a5a5e; color: #fff; }
+.dp-scr.sel { border-color: var(--dp-c); color: #fff; background: color-mix(in srgb, var(--dp-c) 14%, #1c1c1f); }
+.dp-scr.main::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,.5); }   /* the menu bar */
+.dp-scr.mirror { border-style: dashed; opacity: .7; }
+.dp-scr.new { animation: dpNew 1.6s ease 2; }
+@keyframes dpNew { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--dp-c) 45%, transparent); } }
+
+/* the picked display */
+#dpInfo { flex: 0 0 44%; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#dpName { font-size: 11px; font-weight: 600; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dpRes { font-size: 17px; line-height: 22px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#dpSubRow { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 18px; }
+#dpSub { flex: 1 1 auto; min-width: 0; font-size: 10px; color: #636366; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dpCtl { display: flex; gap: 5px; margin-top: auto; padding-top: 6px; min-width: 0; }
+#dpModes, #dpMain { border: 0; font-family: inherit; font-weight: 600; cursor: pointer; }
+#dpModes { flex: 1 1 auto; min-width: 0; height: 22px; border-radius: 7px; font-size: 10px; background: #0e0e10; color: #c7c7cc; padding: 0 4px; }
+#dpModes:hover { color: #fff; }
+#dpModes:disabled { opacity: .45; cursor: default; }
+#dpMain { flex: none; height: 18px; border-radius: 99px; font-size: 9.5px; background: #2c2c30; color: #fff; padding: 0 8px; white-space: nowrap; }
+#dpMain:hover { background: var(--dp-c); color: #000; }
+#dpModes[hidden], #dpMain[hidden] { display: none; }
+
+/* bottom bar */
+#dpBar { display: flex; align-items: center; gap: 6px; flex: none; min-width: 0; padding: 0 2px; }
+#dpMode { flex: none; display: flex; background: #161618; border-radius: 99px; padding: 2px; }
+#dpMode:empty { display: none; }
+#dpMode button { height: 22px; border: 0; background: none; color: #8e8e93; font-family: inherit; font-size: 10.5px; font-weight: 600; padding: 0 11px; border-radius: 99px; cursor: pointer; }
+#dpMode button:hover { color: #fff; }
+#dpMode button.on { background: #f2f2f7; color: #000; }
+#dpMode.busy button { pointer-events: none; opacity: .6; }
+#dpHint, #dpNote { flex: 1 1 auto; min-width: 0; font-size: 10px; color: #636366; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dpNote { color: #c7c7cc; }
+#dpNote:empty { display: none; }
+#dpBar:has(#dpNote:not(:empty)) #dpHint { display: none; }
+#dpNote.err { color: #ff453a; }
+#dpNote a { color: var(--dp-c); text-decoration: none; font-weight: 600; }
+.dp-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%;
+  background: #161618; color: #c7c7cc; cursor: pointer; transition: background .15s, color .15s; }
+.dp-ic svg { width: 13px; height: 13px; }
+.dp-ic:hover { background: #2c2c30; color: #fff; }
+.dp-tg.on { background: #30d158; color: #000; }
+.dp-tg.on:hover { background: #4ade72; color: #000; }
+
+@container (max-width: 360px) {
+  #dpTop { flex-direction: column; }
+  #dpInfo { flex: none; }
+  #dpMap { min-height: 60px; }
+}
+
+/* ================= closed notch: a display was plugged in / unplugged ==========================================
+   "▭ EK251Q" on the left wing, "Connected" on the right, like the charging heads-up. Click → the Display tab. */
+#miniDp, #miniDpT { display: none; }
+#notch.dp-alert:not(.recording):not(.charge-alert):not(.ag-alert):not(.open) { width: calc(var(--closed-w) + 2 * 100px) !important; }
+#notch.dp-alert:not(.recording):not(.charge-alert):not(.ag-alert):not(.open) :is(#miniArt, #miniAgent, #miniTtl, #viz, #miniDl, #miniDlT, #miniPriv, #miniCal, #miniMtg, #miniMtgT) { display: none !important; }
+#notch.dp-alert:not(.recording):not(.charge-alert):not(.ag-alert):not(.open) #miniDp { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px;
+  min-width: 0; max-width: 92px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; animation: chgIn .45s var(--out) both; }
+#notch.dp-alert:not(.recording):not(.charge-alert):not(.ag-alert):not(.open) #miniDpT { display: inline-flex; align-items: center; margin-right: 4px;
+  font-size: 12px; font-weight: 600; color: #64d2ff; white-space: nowrap; animation: chgIn .45s var(--out) .05s both; }
+#notch.dp-alert[data-dp="removed"] #miniDpT { color: #8e8e93; }
+#miniDp svg { flex: none; width: 14px; height: 14px; fill: none; stroke: #64d2ff; stroke-width: 1.5; stroke-linecap: round; }
+#notch.dp-alert[data-dp="removed"] #miniDp svg { stroke: #8e8e93; }
+#miniDp b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }

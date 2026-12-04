@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "tools/**",
+    "public/live/**",   // the app's own renderer, copied by tools/live/sync.mjs
   ]),
 ]);
 

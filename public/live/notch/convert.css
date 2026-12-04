@@ -1,0 +1,18 @@
+/* ================= Shelf › Convert: "⇄ Converting to JPG…  ◌" → "⇄ 3 images → PDF  ✓ Done" in the closed notch ==========
+   The text-from-image pill (#miniOcr / #miniOcrT, style.css) with its own states, data-ocr="conv-…" (renderer/convert.js):
+   grey + spinner while it works · green ✓ done · yellow ✕ nothing to do (already small) · red ✕ failed.
+   Its own icon (two arrows) instead of the text-scan one. */
+#notch[data-ocr="conv-done"] { --ocr-c: #30d158; }
+#notch[data-ocr="conv-skip"] { --ocr-c: #ffd60a; }
+#notch[data-ocr="conv-error"] { --ocr-c: #ff453a; }
+#notch[data-ocr^="conv-"] #miniOcr svg { display: none; }
+#notch[data-ocr^="conv-"] #miniOcr::before {
+  content: ''; flex: none; width: 14px; height: 14px; background: var(--ocr-c);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#notch[data-ocr="conv-working"] #miniOcr::before { background: #f2f2f7; }
+#notch[data-ocr^="conv-"] #miniOcr b { max-width: 220px; }
+#notch[data-ocr="conv-working"] #miniOcrT .spin { display: block; }
+#notch[data-ocr="conv-done"] #miniOcrT .ok { display: block; animation: ocrPop .4s var(--out) both; }
+#notch:is([data-ocr="conv-error"], [data-ocr="conv-skip"]) #miniOcrT .bad { display: block; animation: ocrPop .4s var(--out) both; }
+/* the floating oval (Windows / Linux) never gets here: Convert is macOS only */
