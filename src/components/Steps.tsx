@@ -58,7 +58,7 @@ const promises = [
 
 export function Steps() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-24 sm:py-32">
+    <section id="setup" className="mx-auto scroll-mt-20 max-w-6xl px-4 py-24 sm:py-32">
       <h2 className="type-heading text-center text-[clamp(2rem,4.4vw,3.4rem)]">Set up in a minute</h2>
       <ol className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
+import { SCREEN_H, SCREEN_W, type Crop } from "@/lib/focus";
 
 export type Shot = {
   /** file stem in /public/shots: name.webp, plus name.mp4 when video is true */
@@ -73,38 +74,29 @@ export function ScreenFrame({ children, className = "" }: { children: React.Reac
   );
 }
 
-/** Width ÷ height of the stage that shows only the notch. */
-export const STAGE = 2;
-/** The plain captures' background (tools/capture/harness.mjs › STAGE_BG): the stage is the same colour, so they meet without an edge. */
+/** The plain captures' background (tools/capture/harness.mjs › STAGE_BG): cards are the same colour, so they meet without an edge. */
 const STAGE_BG = "#08070f";
-const PAD_X = 40, PAD_Y = 36, MAX_ZOOM = 1.6;
-const SCREEN_W = 1080, SCREEN_H = 560;
-export type Box = [number, number, number, number];
-
-/** The stage for a capture shown without the desktop: dark, with the notch hanging from its top edge. */
-export function StageFrame({ children }: { children: React.ReactNode }) {
+/** A dark card cut to the notch: no desktop, just the notch hanging from its top edge. */
+export function CropFrame({ crop, children, className = "" }: { crop: Crop; children: React.ReactNode; className?: string }) {
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[18px] ring-1 ring-black/10 shadow-[0_50px_100px_-40px_rgba(20,10,40,0.55)] sm:rounded-[28px]"
-      style={{ aspectRatio: STAGE, background: STAGE_BG }}
+      className={`relative w-full overflow-hidden rounded-[16px] ring-1 ring-black/10 sm:rounded-[22px] ${className}`}
+      style={{ aspectRatio: `${2 * crop.half} / ${crop.bottom}`, background: STAGE_BG }}
     >
       {children}
     </div>
   );
 }
 
-/**
- * A plain capture (public/shots/notch: the notch alone, no wallpaper) zoomed onto the notch. box says where it is,
- * from src/lib/focus.json.
- */
-export function FocusedMedia({ shot, box, priority, playing }: { shot: Shot; box: Box; priority?: boolean; playing?: boolean }) {
-  const [x0, , x1, y1] = box;
-  // the notch always starts at the top edge, so only its width and how far down it reaches matter
-  const zoom = Math.min(SCREEN_W / (x1 - x0 + 2 * PAD_X), SCREEN_W / (STAGE * (y1 + PAD_Y)), MAX_ZOOM);
-  const left = 50 - (((x0 + x1) / 2) * zoom * 100) / SCREEN_W;
+/** A plain capture (public/shots/notch: the notch alone, no wallpaper) placed so the crop fills its card. */
+export function CropMedia({ shot, crop, priority, playing }: { shot: Shot; crop: Crop; priority?: boolean; playing?: boolean }) {
+  const w = 2 * crop.half;
   return (
-    <div className="absolute top-0" style={{ width: `${zoom * 100}%`, aspectRatio: `${SCREEN_W} / ${SCREEN_H}`, left: `${left}%` }}>
-      <ShotMedia shot={{ ...shot, src: `notch/${shot.src}` }} priority={priority} playing={playing} sizes="(min-width: 1120px) 1740px, 160vw" />
+    <div
+      className="absolute top-0"
+      style={{ width: `${(SCREEN_W / w) * 100}%`, aspectRatio: `${SCREEN_W} / ${SCREEN_H}`, left: `${(-(SCREEN_W / 2 - crop.half) / w) * 100}%` }}
+    >
+      <ShotMedia shot={{ ...shot, src: `notch/${shot.src}` }} priority={priority} playing={playing} sizes="(min-width: 1024px) 1100px, 180vw" />
     </div>
   );
 }

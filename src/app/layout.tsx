@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/seo";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -8,10 +10,48 @@ const archivo = Archivo({
   axes: ["wdth"],
 });
 
+// These are the home page's values. Every other page should spread pageMetadata() from @/lib/seo,
+// which replaces the canonical URL, openGraph and twitter set here.
 export const metadata: Metadata = {
-  title: "NotchAll: your MacBook's notch, put to work",
-  description:
-    "Music, files, your coding agents, meetings and alerts, one glance away at the top of your screen. For macOS, Windows and Linux.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: HOME_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: HOME_DESCRIPTION,
+  applicationName: SITE_NAME,
+  category: "technology",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    url: "/",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    // No images here: src/app/opengraph-image.tsx supplies the share card.
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ededeb",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,10 +1,11 @@
 import Image from "next/image";
-import { Check, Minus, Plus, Download, HardDrive, Globe } from "lucide-react";
+import { ArrowUp, Check, Minus, Plus, Download, HardDrive, Globe } from "lucide-react";
+import { FooterNotch } from "./FooterNotch";
 import { BUY_URL, DOWNLOAD_URL, VERSION, faqs, plans } from "@/lib/content";
 
 export function Privacy() {
   return (
-    <section className="px-4 py-8">
+    <section id="privacy" className="scroll-mt-20 px-4 py-8">
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[36px] bg-ink px-6 py-16 text-white sm:px-14 sm:py-20">
         <div className="pointer-events-none absolute -right-40 -bottom-56 size-[560px] rounded-full bg-[radial-gradient(circle,#ff4f12_0%,transparent_65%)] opacity-60" />
         <div className="relative grid gap-12 lg:grid-cols-2 lg:items-end">
@@ -122,27 +123,28 @@ export function Faq() {
   );
 }
 
+/** The page's ending, the call to download and the footer, is one dark sheet: same colour, no seam between them. */
+const SHEET = "bg-[#0d0c12] text-white";
+
 export function FinalCta() {
   return (
-    <section id="download" className="px-4 pb-8">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[36px] bg-card px-6 pt-20 pb-0 text-center ring-1 ring-line">
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(70%_100%_at_50%_100%,#ff7a3d_0%,#ffd9c7_45%,transparent_80%)]" />
-        <div className="relative">
-          <Image src="/notchall-icon.png" alt="NotchAll app icon" width={96} height={96} className="mx-auto" />
-          <h2 className="type-display mt-6 text-[clamp(2.4rem,6vw,4.6rem)] uppercase">Put it to work</h2>
-          <p className="mx-auto mt-4 max-w-md text-[16px] text-ink/65">
-            Version {VERSION} for macOS 13 and later. Also on Windows 10 and Linux.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a href={DOWNLOAD_URL} className="flex h-12 items-center gap-2.5 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition active:scale-[0.97]">
-              <Download className="size-4" /> Download for Mac
-            </a>
-            <a href={DOWNLOAD_URL} className="flex h-12 items-center rounded-full bg-card/70 px-6 text-[15px] font-medium ring-1 ring-ink/10 backdrop-blur transition active:scale-[0.97]">
-              Windows and Linux
-            </a>
-          </div>
-          {/* A closed notch sitting on the edge, as the sign-off */}
-          <div className="mx-auto mt-20 h-10 w-56 rounded-t-[20px] bg-ink" />
+    <section id="download" className={`relative mt-8 overflow-hidden rounded-t-[36px] px-4 pt-36 pb-4 text-center sm:rounded-t-[56px] sm:pt-44 ${SHEET}`}>
+      {/* light from the notch, falling on the words */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(45%_60%_at_50%_0%,rgba(255,79,18,0.28)_0%,rgba(255,79,18,0.06)_50%,transparent_80%)]" />
+      <FooterNotch />
+      <div className="relative">
+        <Image src="/notchall-icon.png" alt="NotchAll app icon" width={96} height={96} className="mx-auto" />
+        <h2 className="type-display mt-6 text-[clamp(2.4rem,6vw,4.6rem)] uppercase">Put it to work</h2>
+        <p className="mx-auto mt-4 max-w-md text-[16px] text-white/60">
+          Version {VERSION} for macOS 13 and later. Also on Windows 10 and Linux.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={DOWNLOAD_URL} className="flex h-12 items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-semibold text-ink transition hover:bg-white/90 active:scale-[0.97]">
+            <Download className="size-4" /> Download for Mac
+          </a>
+          <a href={DOWNLOAD_URL} className="flex h-12 items-center rounded-full px-6 text-[15px] font-medium text-white/85 ring-1 ring-white/20 transition hover:text-white hover:ring-white/40 active:scale-[0.97]">
+            Windows and Linux
+          </a>
         </div>
       </div>
     </section>
@@ -150,35 +152,61 @@ export function FinalCta() {
 }
 
 const footer = [
-  { title: "Product", links: [["iPhone sharing", "#share"], ["Interview coach", "#interview"], ["Meetings", "#meetings"], ["Developer tools", "#developers"], ["Pricing", "#pricing"], ["FAQ", "#faq"]] },
-  { title: "Get it", links: [["Download for Mac", DOWNLOAD_URL], ["Windows and Linux", DOWNLOAD_URL], ["Buy Pro", BUY_URL]] },
+  {
+    title: "Features",
+    links: [["iPhone sharing", "#share"], ["Interview coach", "#interview"], ["Meetings", "#meetings"], ["Developer tools", "#developers"], ["Every day", "#everyday"]],
+  },
+  { title: "Get NotchAll", links: [["Download for Mac", DOWNLOAD_URL], ["Windows and Linux", DOWNLOAD_URL], ["Buy Pro", BUY_URL], ["Pricing", "#pricing"]] },
+  { title: "Help", links: [["Set up in a minute", "#setup"], ["Privacy", "#privacy"], ["Questions", "#faq"]] },
 ];
 
 export function Footer() {
   return (
-    <footer className="mx-auto max-w-6xl px-4 pt-16 pb-12">
-      <div className="flex flex-col justify-between gap-10 sm:flex-row">
-        <div className="max-w-xs">
-          <div className="flex items-center gap-2">
-            <Image src="/notchall-icon.png" alt="" width={24} height={24} />
-            <span className="type-wide text-[15px] font-semibold">NotchAll</span>
+    <footer className={`relative -mt-px overflow-hidden ${SHEET}`}>
+      {/* the glow the notch gives off, rising from under the name */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-[radial-gradient(60%_80%_at_50%_100%,rgba(255,79,18,0.35)_0%,rgba(255,79,18,0.08)_45%,transparent_75%)]" />
+      <div className="relative mx-auto max-w-6xl px-4 pt-24 sm:pt-32">
+        <div className="mb-16 border-t border-white/10 sm:mb-20" />
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+            <div className="flex items-center gap-2.5">
+              <Image src="/notchall-icon.png" alt="" width={32} height={32} className="rounded-[8px]" />
+              <span className="type-wide text-[17px] font-semibold">NotchAll</span>
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] text-white/60">v{VERSION}</span>
+            </div>
+            <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-white/55">
+              Your MacBook&apos;s notch, put to work. Music, files, coding agents and calls, one glance away.
+            </p>
           </div>
-          <p className="mt-3 text-[14px] leading-relaxed text-ink/55">Your MacBook&apos;s notch, put to work.</p>
-        </div>
-        <div className="flex gap-16">
           {footer.map((c) => (
-            <div key={c.title}>
-              <p className="text-[13px] text-mute">{c.title}</p>
-              <ul className="mt-3 flex flex-col gap-2 text-[14px]">
+            <nav key={c.title} aria-label={c.title}>
+              <p className="text-[13px] text-white/40">{c.title}</p>
+              <ul className="mt-4 flex flex-col gap-3 text-[15px]">
                 {c.links.map(([l, h]) => (
-                  <li key={l}><a href={h} className="text-ink/75 transition-colors hover:text-ink">{l}</a></li>
+                  <li key={l}>
+                    <a href={h} className="text-white/75 transition-colors hover:text-white">{l}</a>
+                  </li>
                 ))}
               </ul>
-            </div>
+            </nav>
           ))}
         </div>
+
+        <div className="mt-20 flex flex-col gap-3 border-t border-white/10 pt-6 text-[13px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 MEC. All rights reserved.</p>
+          <a href="#top" className="flex items-center gap-1.5 transition-colors hover:text-white">
+            Back to top <ArrowUp className="size-3.5" />
+          </a>
+        </div>
       </div>
-      <p className="mt-14 text-[12px] text-mute">© 2026 MEC. All rights reserved.</p>
+
+      {/* the name, too big for the page, sinking into the glow */}
+      <p
+        aria-hidden
+        className="type-display relative mt-10 -mb-[0.22em] text-center text-[clamp(4rem,18.5vw,17rem)] leading-none whitespace-nowrap text-transparent select-none bg-linear-to-b from-white/[0.16] to-white/0 bg-clip-text"
+      >
+        NotchAll
+      </p>
     </footer>
   );
 }

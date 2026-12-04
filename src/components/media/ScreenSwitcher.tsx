@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { FocusedMedia, ScreenFrame, ShotMedia, StageFrame, type Shot } from "./Screen";
-import { focusOf } from "@/lib/focus";
+import { CropFrame, CropMedia, ScreenFrame, ShotMedia, type Shot } from "./Screen";
+import { cropFor, type Crop } from "@/lib/focus";
 
 export type SwitchItem = Shot & { id: string; label: string; caption?: string };
 
@@ -31,8 +31,7 @@ export function ScreenSwitcher({
   const inView = useInView(ref, { amount: 0.35 });
   const reduce = useReducedMotion();
   const item = items[i];
-  const box = focus ? focusOf(item.src) : null;
-  const Frame = focus ? StageFrame : ScreenFrame;
+  const crop = focus ? cropFor(items.map((it) => it.src)) : null;
 
   useEffect(() => {
     if (!inView || picked || items.length < 2) return;
@@ -71,7 +70,7 @@ export function ScreenSwitcher({
   return (
     <div ref={ref} className="flex flex-col gap-5">
       {tabsPosition === "above" && tabs}
-      <Frame>
+      <Frame crop={crop}>
         <AnimatePresence initial={false}>
           <motion.div
             key={item.id}
@@ -81,8 +80,8 @@ export function ScreenSwitcher({
             transition={{ duration: reduce ? 0 : 0.5, ease: [0.32, 0.72, 0, 1] }}
             className="absolute inset-0"
           >
-            {box ? (
-              <FocusedMedia shot={item} box={box} priority={priority && i === 0} playing={inView} />
+            {crop ? (
+              <CropMedia shot={item} crop={crop} priority={priority && i === 0} playing={inView} />
             ) : (
               <ShotMedia shot={item} priority={priority && i === 0} playing={inView} />
             )}
@@ -97,4 +96,9 @@ export function ScreenSwitcher({
       )}
     </div>
   );
+}
+
+/** A card cut to the notch when there is a crop, else the whole screen. */
+function Frame({ crop, children }: { crop: Crop | null; children: React.ReactNode }) {
+  return crop ? <CropFrame crop={crop} className="shadow-[0_40px_80px_-40px_rgba(20,10,40,0.55)]">{children}</CropFrame> : <ScreenFrame>{children}</ScreenFrame>;
 }
