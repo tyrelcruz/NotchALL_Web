@@ -6,6 +6,9 @@ export const HOME_TITLE = `Notch app for Mac, Windows and Linux | ${SITE_NAME}`;
 export const HOME_DESCRIPTION =
   "NotchAll turns your MacBook's notch into a small control center: music with lyrics, a file shelf, Claude Code approvals, meeting notes and alerts.";
 
+/** Pro's one-time price in US dollars. Defined in content.ts, re-exported here for structured data. */
+export { PRO_PRICE_USD } from "@/lib/content";
+
 /** The generated share card (src/app/opengraph-image.tsx). */
 export const DEFAULT_OG_IMAGE = {
   url: "/opengraph-image",

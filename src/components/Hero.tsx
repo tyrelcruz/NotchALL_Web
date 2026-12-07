@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Download, Headphones, Music2 } from "lucide-react";
 import { HeroDevice } from "./HeroDevice";
-import { BUY_URL, DOWNLOAD_URL } from "@/lib/content";
+import { BUY_URL, DOWNLOAD_URL, PRO_PRICE_USD } from "@/lib/content";
 
 // The little notch inside the headline, cycling through what it can show.
 const pillStates = [
@@ -52,13 +52,13 @@ export function Hero() {
       <div className="relative mx-auto flex max-w-5xl flex-col items-center text-center">
         <a
           href="#pricing"
-          className="rise mb-8 inline-flex h-8 items-center gap-2 rounded-full bg-card px-3.5 text-[13px] text-ink/75 ring-1 ring-line transition hover:ring-ink/30"
+          className="mb-8 inline-flex h-8 items-center gap-2 rounded-full bg-card px-3.5 text-[13px] text-ink/75 ring-1 ring-line transition hover:ring-ink/30"
         >
           <span className="size-1.5 rounded-full bg-signal" />
           Every install starts with 14 days of Pro
         </a>
 
-        <h1 className="rise type-display text-[clamp(2.1rem,7vw,5.6rem)] uppercase" style={{ "--d": "0.08s" } as React.CSSProperties}>
+        <h1 className="type-display text-[clamp(2.1rem,7vw,5.6rem)] uppercase">
           Your notch,
           <br />
           <span className="whitespace-nowrap">
@@ -67,11 +67,11 @@ export function Hero() {
           </span>
         </h1>
 
-        <p className="rise mt-7 max-w-[34rem] text-[clamp(1rem,1.6vw,1.2rem)] leading-relaxed text-ink/65" style={{ "--d": "0.16s" } as React.CSSProperties}>
+        <p className="mt-7 max-w-[34rem] text-[clamp(1rem,1.6vw,1.2rem)] leading-relaxed text-ink/65">
           Music, files, your coding agents, meetings and alerts, one glance away at the top of your screen.
         </p>
 
-        <div className="rise mt-9 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "0.24s" } as React.CSSProperties}>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
           <a
             href={DOWNLOAD_URL}
             className="flex h-12 items-center gap-2.5 rounded-full bg-ink px-6 text-[15px] font-medium text-white shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] transition hover:-translate-y-px active:scale-[0.97]"
@@ -84,15 +84,15 @@ export function Hero() {
             className="flex h-12 items-center gap-3 rounded-full bg-card pr-2 pl-6 text-[15px] font-medium ring-1 ring-line transition hover:ring-ink/30 active:scale-[0.97]"
           >
             Get Pro
-            <span className="rounded-full bg-signal px-3 py-1.5 text-[13px] font-semibold text-white">$29 once</span>
+            <span className="rounded-full bg-signal px-3 py-1.5 text-[13px] font-semibold text-white">${PRO_PRICE_USD} once</span>
           </a>
         </div>
-        <p className="rise mt-4 text-[13px] text-mute" style={{ "--d": "0.3s" } as React.CSSProperties}>
+        <p className="mt-4 text-[13px] text-mute">
           macOS 13 or later on Apple Silicon. Also on Windows and Linux.
         </p>
       </div>
 
-      <div className="rise relative mt-16 sm:mt-20" style={{ "--d": "0.4s" } as React.CSSProperties}>
+      <div className="relative mt-16 sm:mt-20">
         <HeroDevice />
       </div>
     </section>

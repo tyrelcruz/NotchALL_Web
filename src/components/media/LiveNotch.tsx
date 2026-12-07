@@ -11,7 +11,7 @@ import {
   Smartphone,
   Mic,
 } from "lucide-react";
-import { ScreenFrame } from "./Screen";
+import { HERO_FRAME, ScreenFrame, sizesFor } from "./Screen";
 import { Tilt } from "./Tilt";
 
 /**
@@ -107,13 +107,14 @@ export function LiveNotch() {
       <Tilt>
         <ScreenFrame>
           <div ref={box} className="absolute inset-0">
-            {/* until the live notch is up: a capture of the same closed notch */}
+            {/* until the live notch is up: a capture of the same closed notch. Lazy with high priority rather than
+                preloaded, so phones (where this block is hidden) never fetch it */}
             <Image
               src="/shots/day-songpop.webp"
               alt=""
               fill
-              priority
-              sizes="(min-width: 1120px) 1080px, 100vw"
+              fetchPriority="high"
+              sizes={sizesFor(HERO_FRAME)}
               className={`object-cover transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}
             />
             {load && (

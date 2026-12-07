@@ -34,3 +34,25 @@ Note: `public/live` makes the renderer's code (app.js, style.css…) public and 
 
 The app's Content Security Policy forbids eval, so scene steps run in the wrapper page, not inside the notch. Steps that
 only touch localStorage work, because both pages share it.
+
+## Voice
+
+The Live coach crops play the interviewer's question when they scroll into view and stop when they leave
+(`Screen.tsx` › `LiveScene`). A browser only allows sound once the visitor has clicked or pressed a key on the page, so
+until then it plays silently, and the sound starts with the first click. "Sound off" keeps it quiet for the visit. The
+page plays `public/live/voice/interviewer-q1.mp3` and sends `{ t: 'voice', start | p | end | stop }` to the live notch, whose transcript
+follows the words, then the answer streams in (`live.js` › `voiceMsg`). The words must match `QUESTIONS[0].q` in
+`tools/capture/data-interview.mjs`. The voice is Kokoro (open source, Apache-2.0; voice `af_heart`), run on the Mac with
+kokoro-onnx, then filtered to sound like a call:
+
+```
+python3 -m venv venv && ./venv/bin/pip install kokoro-onnx soundfile
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+./venv/bin/python -c "import soundfile as sf; from kokoro_onnx import Kokoro; s, r = Kokoro('kokoro-v1.0.onnx', 'voices-v1.0.bin').create('Tell me about a time you had to push back on a stakeholder about a design decision.', voice='af_heart', lang='en-us'); sf.write('q.wav', s, r)"
+ffmpeg -i q.wav -af "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,highpass=f=120,lowpass=f=8000,acompressor=threshold=-20dB:ratio=2,loudnorm=I=-18:TP=-2,aresample=44100,adelay=250,apad=pad_dur=0.3" -ac 1 call.wav
+ffmpeg -i call.wav -c:a libmp3lame -b:a 80k public/live/voice/interviewer-q1.mp3
+```
+
+In `Screen.tsx` › `VOICES`, `dur` is the file's length (4.7 s) and `lead` and `tail` the silence added before and after
+(0.25 s, 0.3 s). Update them with a new recording.

@@ -2,7 +2,8 @@
 // visitors click, and runs short scenes the page asks for. Copied to public/live by sync.mjs.
 //
 // Page → here:   { t: 'scene', name }   name: files · iphone · approval · interview · airpods · download
-// Here → page:   { t: 'live-ready' }   { t: 'scene', name, running }   { t: 'hint', text }
+//                { t: 'voice', start | p | end | stop }   the interviewer's question, played by the page (voiceMsg)
+// Here → page:   { t: 'live-ready' }   { t: 'scene', name, running }   { t: 'hint', text }   { t: 'voice-done' }
 //
 // The scenes reuse the capture tool's own sample data and steps (tools/capture/data-*.mjs): `h` below is a small
 // stand-in for its harness handle.
@@ -12,6 +13,19 @@ import * as INT from './scenes/data-interview.mjs';
 import { setupShelf } from './shelf.js';
 
 const W = 1080, H = 560;
+// ?scene=name plays one scene as soon as the notch is up; ?plain=1 sets the notch on a plain dark stage, no desktop
+// (the site's crops of the notch alone, like the plain captures)
+const Q = new URLSearchParams(location.search);
+const PLAIN = Q.get('plain') === '1', AUTO = Q.get('scene');
+const STAGE_BG = '#08070f';
+// one Prompter mode, played by its scene: the scene drives the coach, so Start in the notch doesn't run the live one
+const PROMPTER_ONLY = ['prompter', 'coach', 'answer', 'practice'].includes(AUTO);
+// ?zoom=z: the page drawing this frame at z × 1080 wide sizes it so and passes z on, so the notch zooms instead of
+// being scaled (which blurs text). Its layout still sees 1080 × 560.
+const ZOOM = +Q.get('zoom') > 0 ? +Q.get('zoom') : 0;
+const ISO = Q.get('iso') === '1';
+const ZQ = (ZOOM ? '&zoom=' + ZOOM : '') + (ISO ? '&iso=1' : '');
+if (PLAIN) document.documentElement.style.setProperty('--stage', STAGE_BG);
 const TABS = ['home', 'shelf', 'agents', 'prompter', 'notes', 'system', 'servers', 'ports', 'stocks', 'display', 'color', 'stack', 'activity'];
 const SETTINGS = { displays: 'all', openOn: 'click', tabs: Object.fromEntries(TABS.map((t) => [t, true])),
   dockTabs: ['home', 'shelf', 'agents', 'prompter', 'notes', 'ports', 'stocks'], dockMode: 'favorites',
@@ -27,6 +41,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 // the desktop: blue and violet light at the top, orange at the bottom, a macOS menu bar (the same as the captures)
 function drawWall() {
   const s = 2, [c, x] = canvas(W * s, H * s);
+  if (PLAIN) { x.fillStyle = STAGE_BG; x.fillRect(0, 0, W * s, H * s); return c.toDataURL('image/png'); }
   x.scale(s, s);
   x.fillStyle = '#0e0c1c'; x.fillRect(0, 0, W, H);
   const glow = (cx, cy, rx, ry, stops) => {
@@ -74,11 +89,11 @@ const SONGS = [
 
 /* ---------- the two frames ---------- */
 // every visit starts fresh: the notch keeps its Shelf, Prompter and the rest in localStorage (nothing else on this site uses it)
-try { localStorage.clear(); } catch {}
+if (!ISO) try { localStorage.clear(); } catch {}
 const notch = document.createElement('iframe');
-notch.id = 'notch'; notch.title = 'NotchAll'; notch.src = 'notch/index.html?demo=1&h=32&bar=0&cam=180&notch=1&platform=darwin';
+notch.id = 'notch'; notch.title = 'NotchAll'; notch.src = 'notch/index.html?demo=1&h=32&bar=0&cam=180&notch=1&platform=darwin' + ZQ;
 const fx = document.createElement('iframe');
-fx.id = 'fx'; fx.title = ''; fx.setAttribute('aria-hidden', 'true'); fx.tabIndex = -1; fx.src = 'notch/fx.html?demo=1';
+fx.id = 'fx'; fx.title = ''; fx.setAttribute('aria-hidden', 'true'); fx.tabIndex = -1; fx.src = 'notch/fx.html?demo=1' + ZQ;
 document.body.append(notch, fx);
 
 const toNotch = (m) => notch.contentWindow.postMessage(m, '*');
@@ -110,7 +125,12 @@ setInterval(() => { if (playing && songNow() >= SONGS[songIdx].duration - 0.5) m
 const doc = () => notch.contentDocument;
 // The capture tool ran these inside the notch's page. Here the app's Content Security Policy forbids eval, so they run
 // in this page: the ones the scenes use only touch localStorage, which this page shares with the notch (same origin).
-const inNotch = async (fn, arg) => fn(arg);
+// With ?iso=1 the notch's storage is its own (live-api.js), so they run against the notch's window and storage instead.
+const inNotch = async (fn, arg) => {
+  if (!ISO) return fn(arg);
+  const w = notch.contentWindow;
+  return new Function('window', 'localStorage', 'StorageEvent', `return (${fn})`)(w, w.localStorage, w.StorageEvent)(arg);
+};
 const h = {
   post: async (m) => toNotch(m),
   wait: sleep,
@@ -192,6 +212,44 @@ async function coachStop() {
   await coachEv({ type: 'state', mode: null, status: 'idle', answers: 0 });
 }
 
+/* ---------- the interviewer's voice: the page plays it (sound needs a click there) and sends how far it is ---------- */
+// Page → here: { t: 'voice', start: true }  { t: 'voice', p: 0…1 of the question spoken }  { t: 'voice', end: true }
+const VOICE_Q = INT.QUESTIONS[0];
+let voice = null, voiceN = 0;
+// the words heard by fraction p of the speech, each word weighted by its length
+function voiceWords(p) {
+  const words = VOICE_Q.q.split(' ');
+  let at = 0, n = 0;
+  for (const w of words) { at += w.length + 1; if (at / (VOICE_Q.q.length + 1) <= p + 0.03) n++; else break; }
+  return words.slice(0, n).join(' ');
+}
+async function voiceMsg(m) {
+  if (m.start) {
+    if (coachRun) coachRun.stop = true;
+    if (voice) { voice.stop = true; clearInterval(voice.level); }
+    const v = voice = { stop: false, n: ++voiceN, heard: '' };
+    await coachEv({ type: 'state', mode: 'interview', status: 'listening', answers: v.n });
+    v.level = setInterval(() => coachEv({ type: 'level', mic: 0, call: 0.2 + Math.random() * 0.45 }), 120);
+  } else if (voice && !voice.stop && typeof m.p === 'number') {
+    const t = voiceWords(m.p);
+    if (t && t !== voice.heard) { voice.heard = t; await coachEv({ type: 'heard', who: 'them', text: t }); }
+  } else if (voice && !voice.stop && m.end) {
+    const v = voice, id = 'v' + v.n, { q, a } = VOICE_Q;
+    clearInterval(v.level);
+    await coachEv({ type: 'level', mic: 0, call: 0 });
+    await coachEv({ type: 'heard', who: 'them', text: q });
+    await sleep(500); if (v.stop) return;
+    await coachEv({ type: 'question', id, text: q });
+    await coachEv({ type: 'state', mode: 'interview', status: 'thinking', answers: v.n });
+    await sleep(900); if (v.stop) return;
+    if (!await stream(v, a, (t) => coachEv({ type: 'answer', id, q, text: t, done: false }), 3, 110)) return;
+    await coachEv({ type: 'answer', id, q, text: a, done: true });
+    await coachEv(usage(v.n + 1));
+    await coachEv({ type: 'state', mode: 'interview', status: 'listening', answers: v.n });
+    toPage({ t: 'voice-done' });
+  } else if (m.stop && voice) { voice.stop = true; clearInterval(voice.level); await coachEv({ type: 'level', mic: 0, call: 0 }); }
+}
+
 /* ---------- what the notch asks for ---------- */
 addEventListener('message', (e) => {
   const m = e.data || {};
@@ -203,13 +261,14 @@ addEventListener('message', (e) => {
     else if (m.what === 'act' && m.action === 'deny') claudeDecided('deny');
     else if (m.what === 'media') media(m.cmd);
     else if (m.what === 'seek') { songPos = Math.max(0, +m.pos || 0); songAt = performance.now(); postSong(); }
-    else if (m.what === 'coach-start') coachStart(m.mode);
+    else if (m.what === 'coach-start') { if (!PROMPTER_ONLY) coachStart(m.mode); }
     else if (m.what === 'coach-stop') coachStop();
     else if (m.what === 'menu') shelf.menu(m.path, m.exists);
     else if (m.what === 'open') shelf.open(m.path);
     else if (m.what === 'drag') shelf.drag();
     else if (m.what === 'reply') h.agents({ sessions: [DEV.sessionWorking({ ...answered(), lastMessage: `On it: "${String(m.text).slice(0, 80)}"` }), ...DEV.otherSessions()], today: DEV.today(), activeId: 's1' });
   } else if (e.source === window.parent && m.t === 'scene') runScene(m.name);
+  else if (e.source === window.parent && m.t === 'voice' && ready && !scene) voiceMsg(m);
 });
 
 /* ---------- scenes the page can ask for ---------- */
@@ -240,6 +299,11 @@ const SCENES = {
   // the AirPods card (its own stylized earbuds: the 3D model file isn't shipped with the site)
   airpods: async () => { const { model, ...d } = DAY.AIRPODS; await DAY.airpods(h, d); },
   download: () => DAY.download(h, { stopAt: 100 }),
+  // the three Prompter modes, for the site's crops (?scene=…): they hold on screen, so no hint
+  prompter: async () => { await INT.showPrompter(h, { runMs: 0 }); },
+  coach: async () => { await INT.showCoach(h); },
+  answer: async () => { await INT.showCoach(h, { fast: true }); },
+  practice: async () => { await INT.showPractice(h); },
 };
 let scene = null;
 async function runScene(name) {
@@ -255,7 +319,7 @@ let ready = false;
 const loaded = (f) => new Promise((r) => (f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentWindow.location.href !== 'about:blank' ? r() : f.addEventListener('load', r, { once: true })));
 await Promise.all([loaded(notch), loaded(fx)]);
 toFx({ t: 'assets', sound: null });
-toNotch({ t: 'settings', info: { settings: SETTINGS, accounts: [], bridge: true, platform: 'darwin' } });
+toNotch({ t: 'settings', info: { settings: PLAIN ? { ...SETTINGS, pet: false } : SETTINGS, accounts: [], bridge: true, platform: 'darwin' } });
 toNotch({ t: 'wall', url: drawWall() });
 toNotch({ t: 'assets', photo: drawPhoto().toDataURL('image/jpeg', 0.88) });
 const photoBlob = await new Promise((r) => drawPhoto(5).toBlob(r, 'image/jpeg', 0.9));
@@ -263,8 +327,9 @@ shelf.keep(PHOTO, photoBlob); shelf.keep(SUNSET, photoBlob);
 notch.contentWindow.__shopShot = new URL('shop.jpg', location.href).href;   // Site Stack's preview of the scanned page
 await sleep(700);
 postSong();
-await DEV.showAgents(h);
-await DAY.seedShelf(h);
+// a crop of one Prompter mode shows it as the captures do: no Agents data (its plan-limit chip would crowd the
+// Prompter's toolbar) and nothing on the Shelf
+if (!PROMPTER_ONLY) { await DEV.showAgents(h); await DAY.seedShelf(h); }
 shelf.attach(doc());
 // a click on the desktop closes the notch, as on a Mac
 doc().addEventListener('pointerdown', (e) => { if (e.target === doc().body || e.target === doc().documentElement) h.close(); }, true);
@@ -272,4 +337,6 @@ doc().addEventListener('pointerdown', (e) => { if (e.target === doc().body || e.
 doc().addEventListener('pointerdown', () => toPage({ t: 'touched' }), { once: true, capture: true });
 await sleep(400);
 ready = true;
+// show it once the scene is on screen (the coach streams in, so it shows from the start)
+if (AUTO && SCENES[AUTO]) { const run = runScene(AUTO); await (AUTO === 'coach' ? sleep(800) : run); }
 toPage({ t: 'live-ready' });

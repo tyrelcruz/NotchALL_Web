@@ -1,19 +1,21 @@
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
-import { WorksWith, Audience } from "@/components/Intro";
+import { WorksWith } from "@/components/Intro";
 import { Steps } from "@/components/Steps";
-import { Features } from "@/components/Features";
+import { Features, ClosedMoments } from "@/components/Features";
 import { Privacy, Pricing, Faq, FinalCta, Footer } from "@/components/Closing";
+import { HomeStructuredData } from "@/components/StructuredData";
 
 export default function Home() {
   return (
     <>
+      <HomeStructuredData />
       <Nav />
       <main>
         <Hero />
         <WorksWith />
-        <Audience />
         <Features />
+        <ClosedMoments />
         <Steps />
         <Privacy />
         <Pricing />

@@ -2,7 +2,7 @@
 // const rec = await startScreencast(page); …; await rec.stop(outPath, { fps: 30 })
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
-export async function startScreencast(page, { quality = 92, maxWidth = 2160, maxHeight = 1120 } = {}) {
+export async function startScreencast(page, { quality = 92, maxWidth = page.viewportSize()?.width ?? 2160, maxHeight = page.viewportSize()?.height ?? 1120 } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const frames = [];
   let marks = {};

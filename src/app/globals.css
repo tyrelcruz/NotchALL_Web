@@ -85,7 +85,6 @@ details[open] .faq-plus {
   html {
     scroll-behavior: auto;
   }
-  .rise,
   .blink,
   .marquee {
     animation: none;
@@ -103,4 +102,16 @@ details[open] .faq-plus {
 }
 @media (prefers-reduced-motion: reduce) {
   .eq-bar { animation: none; }
+}
+
+/* The interview page's teleprompter demo: the script (drawn twice) rolls up and starts over. */
+@keyframes prompter-roll {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-50% - 0.5rem)); }
+}
+.prompter-roll {
+  animation: prompter-roll 38s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompter-roll { animation: none; }
 }

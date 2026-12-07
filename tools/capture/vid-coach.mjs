@@ -1,20 +1,17 @@
+// int-coach.webm: during a Zoom call, the Prompter opens in Interview mode, hears the question and writes the answer.
+// Recorded with the CDP screencast at device pixels (2160 × 1120), like the share videos, so it stays sharp when the
+// site zooms onto the notch.
 import { open, OUT } from "./harness.mjs";
+import { startScreencast } from "./screencast.mjs";
 import * as D from "./data-interview.mjs";
-import { execSync } from "node:child_process";
-const t0 = Date.now();
-const h = await open({ overrides: D.overrides, video: 'int-coach-raw' });
+const h = await open({ overrides: D.overrides, hd: true });
 await D.prepCoach(h);
+const rec = await startScreencast(h.page);
 await D.showCall(h, { holdMs: 2500 });
-const mark = Date.now();                 // the clip starts here: closed notch, in a Zoom call
+rec.mark("start");                       // the clip starts here: closed notch, in a Zoom call
 await h.wait(1000);
-await h.openTab('prompter'); await h.wait(900);
+await h.openTab("prompter"); await h.wait(900);
 await D.showCoach(h);
-await h.wait(600); await D.scrollAnswer(h, 84, 1500); await h.wait(500);
-await h.wait(700);
-const end = Date.now();
-console.log(await h.done());
-const dur = +execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${OUT}/int-coach-raw.webm"`).toString();
-const off = Math.max(0, dur - (end - mark) / 1000 - 0.6), len = (end - mark) / 1000;
-console.log({ dur, off, len });
-execSync(`ffmpeg -v error -y -ss ${off.toFixed(2)} -i "${OUT}/int-coach-raw.webm" -t ${len.toFixed(2)} -c:v libvpx-vp9 -b:v 0 -crf 30 -an "${OUT}/int-coach.webm"`);
-execSync(`rm "${OUT}/int-coach-raw.webm"`);
+await h.wait(600); await D.scrollAnswer(h, 84, 1500); await h.wait(1200);
+rec.mark("end");
+console.log("coach", await rec.stop(`${OUT}/int-coach.webm`, { from: "start", to: "end", fps: 30 }), await h.done());

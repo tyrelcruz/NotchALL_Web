@@ -1,0 +1,35 @@
+# NotchAll
+
+> NotchAll is a notch app for Mac, Windows and Linux. It turns the MacBook notch into a small control center: music with synced lyrics, a file shelf, Claude Code approvals, meeting notes and alerts. On Macs without a notch, and on Windows and Linux, it shows a small floating oval at the top of the screen instead.
+
+NotchAll runs on macOS 13 Ventura or later on Apple Silicon, Windows 10 or later, and Linux. Meeting transcription in Notes needs macOS 26. There is a free version and a Pro version for a one-time $29. Every install starts with a 14-day Pro trial. When it ends you continue on Free: your data and settings stay, the Free limits apply again, and the Servers and Stocks tabs need Pro. No account is needed: Pro is activated with a license key in Settings.
+
+## Features
+
+- Share: tap an iPhone to the Mac or send something with AirDrop, and it lands on the Shelf. Drag files out anywhere, or send them back to the iPhone.
+- Interview coach: during a call, the Prompter listens to the interviewer's question and writes a suggested answer under the camera, based on your profile, the job description and your notes. Also a teleprompter for scripts and a practice mode with feedback.
+- Meetings: Notes records your mic and the call and makes a transcript on the device, labelled by who is talking. The closed notch shows the call time and a mute button.
+- Developer tools: on Pro, approve or deny Claude Code and Codex CLI commands from the notch (Gemini CLI shows when it is waiting), see what each session is doing and what it costs, follow GitHub pull request checks, watch sites and servers for downtime, list the dev servers and databases running on the computer, and see what any website is built with.
+- Music: Spotify, Apple Music, YouTube or any player, with lyrics that scroll along. The closed notch glows in the album's colour.
+- Alerts on the closed notch: coding agents, pull request checks, a summary when you come back after 10 minutes or more, the first line of what you copy, AirPods and Bluetooth batteries, displays, calls, and volume and brightness. Every alert can be switched off.
+- More tabs: Notes, Servers, Dev Ports, Stocks, Display, Color, Site Stack and Activity. Thirteen tabs in all, and up to seven can be pinned.
+- Works with: Spotify, Apple Music, YouTube, Claude Code, Codex CLI, Gemini CLI, GitHub Actions, AirPods and iPhone.
+
+## Privacy
+
+Your files, notes, recordings, clipboard and transcripts stay on your computer. Features that need the internet use it: lyrics, stock prices, weather, currency rates, your Claude usage, the interview coach, Servers, Site Stack and the optional Whisper speech model download. The coach sends the interviewer's question and the background you added to the AI you chose. NotchAll also checks for updates and your license in the background.
+
+## Free and Pro
+
+- Free: all tabs except Servers and Stocks, a Shelf of 3 files, 1 prompter script, 1 practice session a day, 10 minutes of the live interview coach to try, 30 minutes of Notes recording a month, and watch-only Claude Code.
+- Pro ($29 once): everything unlimited, the Servers and Stocks tabs, answering Claude Code from the notch, the glass look, a custom size and clipboard history. Up to 2 computers and a year of updates; the version you have keeps working after that.
+
+## Pages
+
+- [Home](/): overview, features, pricing and FAQ
+- [Share](/features/share): iPhone tap, AirDrop and the Shelf
+- [Interview coach](/features/interview-coach): live coach, teleprompter and practice
+- [Meetings](/features/meetings): recording, transcripts and calls
+- [Developer tools](/features/developer-tools): Claude Code, CI, servers and dev ports
+- [Music](/features/music): Now Playing and lyrics
+- [Download](/download): download for Mac, Windows and Linux

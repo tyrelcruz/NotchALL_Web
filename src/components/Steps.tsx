@@ -1,5 +1,3 @@
-import { UserX, RefreshCw, ShieldCheck } from "lucide-react";
-
 const steps = [
   {
     title: "Download and drag to Applications",
@@ -50,12 +48,6 @@ const steps = [
   },
 ];
 
-const promises = [
-  { icon: UserX, title: "No account", body: "Everything runs on your computer." },
-  { icon: RefreshCw, title: "Updates itself", body: "Checks every 6 hours, installs when you quit." },
-  { icon: ShieldCheck, title: "Nothing breaks", body: "After the trial, the free version keeps working." },
-];
-
 export function Steps() {
   return (
     <section id="setup" className="mx-auto scroll-mt-20 max-w-6xl px-4 py-24 sm:py-32">
@@ -70,15 +62,6 @@ export function Steps() {
           </li>
         ))}
       </ol>
-      <ul className="mt-12 grid gap-6 text-center sm:grid-cols-3">
-        {promises.map((p) => (
-          <li key={p.title} className="flex flex-col items-center">
-            <p.icon className="size-5 text-ink/50" />
-            <span className="mt-2 text-[14px] font-semibold">{p.title}</span>
-            <span className="mt-0.5 text-[14px] text-ink/55">{p.body}</span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

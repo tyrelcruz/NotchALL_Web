@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, HOME_DESCRIPTION, HOME_TITLE } from "@/lib/seo";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -35,6 +35,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
+    // opengraph-image.tsx sets og:image only, so the share card is named here for twitter:image.
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,

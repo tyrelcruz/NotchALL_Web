@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ArrowUp, Check, Minus, Plus, Download, HardDrive, Globe } from "lucide-react";
 import { FooterNotch } from "./FooterNotch";
-import { BUY_URL, DOWNLOAD_URL, VERSION, faqs, plans } from "@/lib/content";
+import { BUY_URL, DOWNLOAD_URL, PRO_PRICE_USD, VERSION, homePageFaqs, plans, privacy } from "@/lib/content";
 
 export function Privacy() {
   return (
@@ -10,21 +10,21 @@ export function Privacy() {
         <div className="pointer-events-none absolute -right-40 -bottom-56 size-[560px] rounded-full bg-[radial-gradient(circle,#ff4f12_0%,transparent_65%)] opacity-60" />
         <div className="relative grid gap-12 lg:grid-cols-2 lg:items-end">
           <h2 className="type-heading text-[clamp(2rem,4.4vw,3.4rem)]">
-            Everything runs on your computer. There&apos;s no account to create.
+            No account to create. Your files, recordings and transcripts stay on your computer.
           </h2>
           <div className="grid gap-8 sm:grid-cols-2">
             <div>
               <HardDrive className="size-5 text-signal" />
               <h3 className="mt-3 text-[15px] font-semibold">Stays on your Mac</h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-white/60">
-                Files, notes, recordings, clipboard and transcripts. Passwords marked secret are never shown or kept.
+                {privacy.stays} Passwords marked secret are never shown or kept.
               </p>
             </div>
             <div>
               <Globe className="size-5 text-signal" />
-              <h3 className="mt-3 text-[15px] font-semibold">Leaves only when you use it</h3>
+              <h3 className="mt-3 text-[15px] font-semibold">Goes online when a feature needs it</h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-white/60">
-                Lyrics, stock prices, your Claude usage, the coach&apos;s question and license checks.
+                {privacy.online} {privacy.coach} {privacy.background}
               </p>
             </div>
           </div>
@@ -71,7 +71,7 @@ export function Pricing() {
         <div className="flex flex-col rounded-[28px] bg-ink p-7 text-white">
           <p className="text-[15px] text-white/60">NotchAll Pro</p>
           <p className="mt-2 flex items-baseline gap-2">
-            <span className="type-display text-[64px]">$29</span>
+            <span className="type-display text-[64px]">${PRO_PRICE_USD}</span>
             <span className="text-[15px] text-white/60">one time</span>
           </p>
           <ul className="mt-6 flex flex-col gap-3 text-[14px] text-white/80">
@@ -86,7 +86,7 @@ export function Pricing() {
             Try it free first
           </a>
           <p className="mt-5 text-[12px] leading-relaxed text-white/45">
-            The interview coach&apos;s hosted AI is an optional subscription. You can use Claude Code or your own API key instead.
+            The interview coach can use NotchAll AI, your Claude Code login or your own API key.
           </p>
         </div>
       </div>
@@ -108,7 +108,7 @@ export function Faq() {
           </div>
         </div>
         <div className="divide-y divide-line border-y border-line">
-          {faqs.map((f) => (
+          {homePageFaqs.map((f) => (
             <details key={f.q} className="group">
               <summary className="flex cursor-pointer items-center justify-between gap-6 py-5 text-[17px] font-medium transition-colors hover:text-ink/70">
                 {f.q}
@@ -136,7 +136,7 @@ export function FinalCta() {
         <Image src="/notchall-icon.png" alt="NotchAll app icon" width={96} height={96} className="mx-auto" />
         <h2 className="type-display mt-6 text-[clamp(2.4rem,6vw,4.6rem)] uppercase">Put it to work</h2>
         <p className="mx-auto mt-4 max-w-md text-[16px] text-white/60">
-          Version {VERSION} for macOS 13 and later. Also on Windows 10 and Linux.
+          Version {VERSION} for macOS 13 and later. Also on Windows 10 or later and Linux.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a href={DOWNLOAD_URL} className="flex h-12 items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-semibold text-ink transition hover:bg-white/90 active:scale-[0.97]">
@@ -154,10 +154,16 @@ export function FinalCta() {
 const footer = [
   {
     title: "Features",
-    links: [["iPhone sharing", "#share"], ["Interview coach", "#interview"], ["Meetings", "#meetings"], ["Developer tools", "#developers"], ["Every day", "#everyday"]],
+    links: [
+      ["iPhone sharing", "/features/share"],
+      ["Interview coach", "/features/interview-coach"],
+      ["Meetings", "/features/meetings"],
+      ["Developer tools", "/features/developer-tools"],
+      ["Music and lyrics", "/features/music"],
+    ],
   },
-  { title: "Get NotchAll", links: [["Download for Mac", DOWNLOAD_URL], ["Windows and Linux", DOWNLOAD_URL], ["Buy Pro", BUY_URL], ["Pricing", "#pricing"]] },
-  { title: "Help", links: [["Set up in a minute", "#setup"], ["Privacy", "#privacy"], ["Questions", "#faq"]] },
+  { title: "Get NotchAll", links: [["Download for Mac", DOWNLOAD_URL], ["Windows and Linux", DOWNLOAD_URL], ["Requirements", "/download"], ["Buy Pro", BUY_URL], ["Pricing", "/#pricing"]] },
+  { title: "Help", links: [["Set up in a minute", "/#setup"], ["Privacy", "/#privacy"], ["Questions", "/#faq"]] },
 ];
 
 export function Footer() {

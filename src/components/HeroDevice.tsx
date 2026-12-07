@@ -3,6 +3,7 @@
 import { ScreenSwitcher } from "./media/ScreenSwitcher";
 import { LiveNotch } from "./media/LiveNotch";
 import { Tilt } from "./media/Tilt";
+import { HERO_FRAME } from "./media/Screen";
 import { heroShots } from "@/lib/shots";
 
 /**
@@ -17,7 +18,8 @@ export function HeroDevice() {
       </div>
       <div className="md:hidden">
         <Tilt>
-          <ScreenSwitcher items={heroShots} interval={3800} />
+          {/* the first capture is the phone's largest paint: fetched first, and held until the visitor moves */}
+          <ScreenSwitcher items={heroShots} interval={3800} frame={HERO_FRAME} fetchPriority="high" waitForVisitor />
         </Tilt>
       </div>
     </div>

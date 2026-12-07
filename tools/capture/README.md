@@ -22,4 +22,5 @@ The app checkout is expected at `../NotchALL` next to this repo. Set `NOTCHALL_R
 - `data-*.mjs`: the sample data (agents, interview profile, shelf files, songs and more).
 - `cap-*.mjs`, `vid-coach.mjs`, `day.mjs`, `share-capture.mjs`: what gets captured.
 - `publish.sh`: PNG to WebP, WebM to MP4, and each video's poster frame (`poster_at`).
+- `screencast.mjs`: records videos at full 2× resolution (2160 × 1120). Use it with `open({ hd: true })`; Playwright's own `recordVideo` only records 1080 × 560, which looks soft once the site zooms onto the notch.
 - `focus.mjs`: finds the notch in each plain capture, so the site can zoom onto it.

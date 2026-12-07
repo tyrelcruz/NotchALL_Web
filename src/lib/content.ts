@@ -1,8 +1,24 @@
 // Replace with the real links once releases are hosted.
 export const DOWNLOAD_URL = "#download";
-export const BUY_URL = "#pricing";
+// BUY_URL points at the home page's pricing section so it works from every page.
+export const BUY_URL = "/#pricing";
 
 export const VERSION = "0.6";
+
+/**
+ * Pro's one-time price in US dollars, shown on the pages and used in structured data.
+ * A display value: the real price is whatever the checkout charges, so keep the two in step.
+ */
+export const PRO_PRICE_USD = "29";
+
+/** What stays local and what goes online. Used by the Privacy band and the home FAQ; keep public/llms.txt in step. */
+export const privacy = {
+  stays: "Your files, notes, recordings, clipboard and transcripts stay on your computer.",
+  online:
+    "Features that need the internet use it: lyrics, stock prices, weather, currency rates, your Claude usage, the interview coach, Servers, Site Stack and the optional Whisper speech model download.",
+  coach: "The coach sends the interviewer's question and the background you added to the AI you chose.",
+  background: "NotchAll also checks for updates and your license in the background.",
+};
 
 export const worksWith = [
   "Spotify",
@@ -60,7 +76,7 @@ export const alertCatalog: {
   {
     kind: "call",
     title: "Calls",
-    body: "Who's calling, with a mute button that's always in reach.",
+    body: "The meeting app, how long the call has run and your mic, with mute always in reach.",
   },
   {
     kind: "volume",
@@ -71,8 +87,8 @@ export const alertCatalog: {
 
 export const moreTabs: { name: string; body: string }[] = [
   { name: "Notes", body: "Record a meeting, your mic and the call, and get a transcript made on the device." },
-  { name: "Servers", body: "Watches your sites and servers and tells you the moment one goes down." },
-  { name: "Dev Ports", body: "Every dev server and database running on this computer, by project and port." },
+  { name: "Servers", body: "Watches your sites and servers and alerts you when one goes down." },
+  { name: "Dev Ports", body: "The dev servers and databases running on this computer, by project and port." },
   { name: "Stocks", body: "Your watchlist with live prices, and an alert when the market drops sharply." },
   { name: "Display", body: "Extend, mirror or share your screen, change resolution, keep the Mac awake." },
   { name: "Color", body: "Pick a color anywhere on screen and copy it as HEX, RGB or HSL." },
@@ -103,15 +119,15 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What happens when the 14-day trial ends?",
-    a: "You continue on Free. Nothing stops working: the Pro-only limits come back, and you can buy Pro whenever you like.",
+    a: "You continue on Free. Your data and settings stay, the Free limits apply again, and the Servers and Stocks tabs need Pro. You can buy Pro whenever you like.",
   },
   {
     q: "Do I need an account?",
-    a: "No. Everything runs on your computer. Pro is activated with a license key in Settings, License.",
+    a: "No. Your files, recordings and transcripts stay on your computer, and Pro is activated with a license key in Settings, License.",
   },
   {
     q: "Does my data leave my computer?",
-    a: "Your files, notes, recordings, clipboard and transcripts stay on your computer. Only features you use reach out: lyrics, stock prices, your Claude usage and license checks.",
+    a: `${privacy.stays} ${privacy.online} ${privacy.coach} ${privacy.background}`,
   },
   {
     q: "How do updates work?",
@@ -119,6 +135,11 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What is NotchAll AI?",
-    a: "The hosted AI behind the interview coach, an optional subscription. You can use Claude Code or your own API key instead.",
+    a: "NotchAll's own hosted AI for the interview coach. You don't need it: you can use your Claude Code login or your own API key instead.",
   },
 ];
+
+/** The home page's questions: privacy and accounts already have their own band above, so they're left out here. */
+export const homePageFaqs = faqs.filter(
+  (f) => f.q !== "Does my data leave my computer?" && f.q !== "Do I need an account?",
+);

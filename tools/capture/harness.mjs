@@ -43,11 +43,17 @@ export async function makeWall(browser, plain = PLAIN) {
  * open({ overrides }) → helpers. overrides: { 'ports.list': (args) => value, ... } — functions are stringified and run
  * in the page; they replace what demo-api.js would return for that notchAPI path (a Promise is fine).
  * video: path stem to record a .webm of the whole session.
+ * scale: device pixels per point for screenshots. PLAIN captures default to 3: the site zooms onto the notch about 1.6×,
+ * so on a retina screen it needs about 3200 pixels across.
+ * hd: record videos sharp. A window HD times the size at 1× with the renderer zoomed ×HD (demo-api.js › ?zoom), so a
+ * CDP screencast, which records CSS pixels, comes out at full resolution (screencast.mjs). true means PLAIN ? 3 : 2.
  */
-export async function open({ overrides = {}, video = null, settings = {}, scale = 2 } = {}) {
+export async function open({ overrides = {}, video = null, settings = {}, scale = PLAIN ? 3 : 2, hd = false } = {}) {
+  const Z = hd === true ? (PLAIN ? 3 : 2) : +hd || 0;
+  const VW = Z ? W * Z : W, VH = Z ? H * Z : H; if (Z) scale = 1;
   const browser = await chromium.launch({ executablePath: EXE, args: ["--allow-file-access-from-files", "--autoplay-policy=no-user-gesture-required"] });
   const wall = await makeWall(browser);
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: scale,
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: scale,
     ...(video ? { recordVideo: { dir: OUT + "/_video", size: { width: W, height: H } } } : {}) });
   const src = Object.entries(overrides).map(([k, f]) => `${JSON.stringify(k)}: ${f.toString()}`).join(",\n");
   await ctx.addInitScript(`(() => {
@@ -68,7 +74,7 @@ export async function open({ overrides = {}, video = null, settings = {}, scale 
   const page = await ctx.newPage();
   const logs = [];
   page.on("pageerror", (e) => logs.push("ERR " + e.message));
-  await page.goto(`file://${RENDERER}/index.html?demo=1&h=32&bar=0&cam=180&notch=1&platform=darwin`);
+  await page.goto(`file://${RENDERER}/index.html?demo=1&h=32&bar=0&cam=180&notch=1&platform=darwin${Z ? "&zoom=" + Z : ""}`);
   await page.waitForTimeout(700);
   const post = (m) => page.evaluate((m) => window.postMessage(m, "*"), m);
   await post({ t: "settings", info: { settings: { ...SETTINGS, ...settings }, accounts: [], bridge: true, platform: "darwin" } });
